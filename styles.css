@@ -253,3 +253,9 @@ body.xopen .stage{right:480px}
 .act .go i{flex:none}
 .scrim{z-index:78}.drawer{z-index:80;box-shadow:-20px 0 50px rgba(0,0,0,.5)}
 .radio input{width:auto;flex:none}.radio label{justify-content:flex-start;text-align:left}.act{flex-wrap:wrap;row-gap:2px}
+.ri .drv button{grid-template-columns:20px minmax(0,1fr) 28px 30px}
+.gz{cursor:pointer;border-radius:10px}.gz:hover{background:rgba(255,255,255,.03)}
+.gz .band:hover{stroke:rgba(255,255,255,.2)}
+.howlnk{color:var(--mu);font-size:11px;text-decoration:underline;text-underline-offset:3px;position:absolute;left:14px;bottom:8px}.howlnk:hover{color:#fff}
+#riskCard{padding-bottom:26px}
+.bandrow{display:flex;gap:3px}.bandrow span{flex:1;text-align:center;font-size:11px;font-weight:700;color:#081325;padding:5px 0;border-radius:4px}

@@ -134,23 +134,31 @@ $('#flyout').insertAdjacentHTML('beforeend', NAV.map(([n, p]) => `<button class=
 /* ---------------- risk gauge + trend (static) ---------------- */
 (function gauge() {
   const g = $('#gauge'), cx = 84, cy = 90, R = 68, cols = ['#4cc38a', '#9ccf5a', '#f5c242', '#ff8a3d', '#ff4d6a'], V = 3.6;
+  const BANDS = ['0–1 Low', '1–2 Guarded', '2–3 Moderate', '3–4 Elevated', '4–5 Critical'];
   const pt = (v, r) => { const a = Math.PI * (1 - v / 5); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
-  let s = '<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>';
-  const [a0, b0] = pt(0, R), [a5, b5] = pt(5, R);
-  s += `<path d="M${a0} ${b0} A${R} ${R} 0 0 1 ${a5} ${b5}" stroke="rgba(255,255,255,.08)" stroke-width="12" fill="none"/>`;
-  for (let i = 0; i < 5 && i < V; i++) { const [x1, y1] = pt(i + .05, R), [x2, y2] = pt(Math.min(i + .95, V), R); s += `<path d="M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}" stroke="${cols[i]}" stroke-width="6" fill="none" stroke-linecap="round"/>`; }
-  for (let i = 0; i <= 50; i++) { const [x1, y1] = pt(i / 10, R - 14), [x2, y2] = pt(i / 10, R - (i % 10 ? 17 : 20)); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,${i % 10 ? .15 : .35})"/>`; }
+  const arc = (v1, v2, r) => { const [x1, y1] = pt(v1, r), [x2, y2] = pt(v2, r); return `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`; };
+  let ticks = '';
+  for (let i = 0; i <= 50; i++) { const [x1, y1] = pt(i / 10, R - 14), [x2, y2] = pt(i / 10, R - (i % 10 ? 17 : 20)); ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,${i % 10 ? .15 : .35})"/>`; }
   const [bx, by] = pt(2.8, R + 9), [bx2, by2] = pt(2.8, R - 9);
-  s += `<line x1="${bx}" y1="${by}" x2="${bx2}" y2="${by2}" stroke="#93a3b4" stroke-width="1.5" stroke-dasharray="2 2"/>`;
-  const [mx, my] = pt(V, R);
-  s += `<circle cx="${mx}" cy="${my}" r="9" fill="#ff8a3d" opacity=".6" filter="url(#gl)"/><circle cx="${mx}" cy="${my}" r="6" fill="#081325" stroke="#fff" stroke-width="2.5"/>`;
-  s += `<text x="${cx - R}" y="${cy + 15}" fill="#93a3b4" font-size="10" text-anchor="middle">0</text><text x="${cx + R}" y="${cy + 15}" fill="#93a3b4" font-size="10" text-anchor="middle">5</text>`;
-  g.innerHTML = s;
+  const fixed = '<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>'
+    + BANDS.map((t, i) => `<path class="band" d="${arc(i + .05, i + .95, R)}" stroke="rgba(255,255,255,.08)" stroke-width="12" fill="none"><title>${t}</title></path>`).join('')
+    + ticks + `<line x1="${bx}" y1="${by}" x2="${bx2}" y2="${by2}" stroke="#93a3b4" stroke-width="1.5" stroke-dasharray="2 2"><title>Usual level: 2.8</title></line>`
+    + `<text x="${cx - R}" y="${cy + 15}" fill="#93a3b4" font-size="10" text-anchor="middle">0</text><text x="${cx + R}" y="${cy + 15}" fill="#93a3b4" font-size="10" text-anchor="middle">5</text>`;
+  const draw = v => {
+    let s = fixed;
+    for (let i = 0; i < 5 && i < v; i++) s += `<path d="${arc(i + .05, Math.max(i + .06, Math.min(i + .95, v)), R)}" stroke="${cols[i]}" stroke-width="6" fill="none" stroke-linecap="round" pointer-events="none"/>`;
+    const [mx, my] = pt(v, R);
+    s += `<circle cx="${mx}" cy="${my}" r="9" fill="#ff8a3d" opacity=".6" filter="url(#gl)" pointer-events="none"/><circle cx="${mx}" cy="${my}" r="6" fill="#081325" stroke="#fff" stroke-width="2.5" pointer-events="none"/>`;
+    g.innerHTML = s;
+    $('.gz .v b').textContent = v.toFixed(1);
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still) draw(V); else { const t0 = performance.now(), D = 700; const step = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); draw(V * e); if (p < 1) requestAnimationFrame(step); }; draw(0); requestAnimationFrame(step); }
   const v = [2.8, 2.7, 2.8, 2.9, 2.8, 2.7, 2.8, 2.9, 2.9, 2.8, 2.8, 2.9, 2.9, 3.0, 3.0, 3.1, 3.2, 3.2, 3.3, 3.4, 3.4, 3.5, 3.6, 3.6];
   const W = 196, H = 62, lo = 2.4, hi = 3.8, y = x => H - 6 - (x - lo) / (hi - lo) * (H - 12), X = i => 2 + i * (W - 8) / (v.length - 1);
   const line = v.map((x, i) => `${X(i)},${y(x)}`).join(' ');
   $('#spark').innerHTML = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".3"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="${W}" y1="${y(2.8)}" y2="${y(2.8)}" stroke="#93a3b4" stroke-dasharray="3 3"/><polygon points="${X(0)},${H} ${line} ${X(v.length - 1)},${H}" fill="url(#sg)"/><polyline points="${line}" fill="none" stroke="#ff8a3d" stroke-width="2"/><circle cx="${X(v.length - 1)}" cy="${y(3.6)}" r="3.5" fill="#fff"/>`;
-  $('#drivers').innerHTML = [[1, 'Unidentified users', 'var(--c5)', 100, 52], [2, 'Risk-5 applications', 'var(--c4)', 60, 31], [3, 'Threats in ftp', 'var(--c3)', 33, 17]]
+  $('#drivers').innerHTML = [[1, 'No user', 'var(--c5)', 100, 52], [2, 'Risk-5 apps', 'var(--c4)', 60, 31], [3, 'ftp threats', 'var(--c3)', 33, 17]]
     .map(([n, l, c, w, p]) => `<button data-act="driver" data-arg="${n}" title="Show finding ${n}"><span class="num">${n}</span><span>${l}</span><i style="background:${c};width:${w}%"></i><span class="pc">${p}%</span></button>`).join('');
 })();
 
@@ -298,6 +306,19 @@ function renderAttn() {
   $('#bCollapse').setAttribute('aria-expanded', !S.collapsed);
   $('#bCollapse').innerHTML = S.collapsed ? `<span style="color:var(--c4);font-weight:700">Risk 3.6</span> Expand <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>` : `Collapse <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 8l4-4 4 4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>`;
 }
+function riskDrawer() {
+  openDrawer('How the risk index is calculated', `
+    <p style="margin:0;color:#c3cdd8">One number for “how risky is my network right now”, on a 0–5 scale. It is a reading, not a setting: it moves when traffic, threats or user coverage change.</p>
+    <dl class="kv"><dt>Now</dt><dd><b style="color:var(--c4)">3.6 · Elevated</b></dd><dt>Usual level</dt><dd>2.8 (median of the last 30 days, same hour)</dd><dt>Change</dt><dd>▲ 0.8, rising since 05:00</dd></dl>
+    <div class="fld"><label>What goes into it</label><div class="flist">
+      <div class="fi"><span class="rk rk4">40%</span><div><b>Application risk</b><small>Traffic-weighted risk of the apps in use (1–5)</small></div><span></span></div>
+      <div class="fi"><span class="rk rk4">35%</span><div><b>Threat activity</b><small>Threats per GB, weighted by severity and action (alerted counts more than blocked)</small></div><span></span></div>
+      <div class="fi"><span class="rk rk4">25%</span><div><b>Visibility gaps</b><small>Share of traffic with no user or not decrypted</small></div><span></span></div></div></div>
+    <div class="fld"><label>Bands</label><div class="bandrow"><span style="background:#4cc38a">Low</span><span style="background:#9ccf5a">Guarded</span><span style="background:#f5c242">Moderate</span><span style="background:#ff8a3d">Elevated</span><span style="background:#ff4d6a">Critical</span></div></div>
+    <div class="fld"><label for="thr">Notify me when the index is above</label><div style="display:flex;gap:8px"><input id="thr" type="number" min="1" max="5" step=".1" value="4.0" style="width:90px"><select style="flex:1"><option>Email and Panorama alert</option><option>Panorama alert only</option><option>Syslog / SIEM</option></select></div></div>
+    <p class="small" style="margin:0;color:var(--mu)">Weights and baseline are a proposal for this concept, to validate with the threat research team.</p>`,
+    `<button class="btn" data-act="close">Close</button><button class="btn p" data-act="saveThr">Save alert</button>`);
+}
 function findingsDrawer() {
   const list = LAB() ? LAB_FINDINGS : FINDINGS, rows = list.filter(f => !S.fsev || f[0] === S.fsev);
   const seg = [[0, 'All ' + list.length], [5, 'Critical'], [4, 'High'], [3, 'Medium']].filter(([s]) => !s || list.some(f => f[0] === s))
@@ -315,7 +336,7 @@ function openDrawer(title, body, foot) {
   lastFocus = document.activeElement;
   $('#dTitle').textContent = title; $('#dBody').innerHTML = body; $('#dFoot').innerHTML = foot;
   $('#drawer').classList.add('open'); $('#scrim').classList.add('open');
-  setTimeout(() => ($('#dBody input, #dBody select, #dBody button') || $('#dClose')).focus(), 50);
+  setTimeout(() => { ($('#dBody input, #dBody select, #dBody button') || $('#dClose')).focus({ preventScroll: true }); $('#dBody').scrollTop = 0; }, 50);
 }
 function closeDrawer() { $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); lastFocus && lastFocus.focus && lastFocus.focus(); }
 function ruleDrawer(apps) {
@@ -434,6 +455,8 @@ const A = {
   appd: name => appDrawer(name),
   thrd: i => threatDrawer(+i),
   close: () => closeDrawer(),
+  risk: () => riskDrawer(),
+  saveThr: () => { const v = ($('#thr') || {}).value || '4.0'; closeDrawer(); toast(`You’ll be notified when the risk index goes above ${v}`); },
   allf: s => { S.fsev = +s || 0; findingsDrawer(); },
   fsev: s => { S.fsev = +s; findingsDrawer(); },
   collapse: () => { S.collapsed = !S.collapsed; try { localStorage.setItem('acc-attn', S.collapsed ? '1' : '0'); } catch (e) {} render(); },
@@ -456,7 +479,7 @@ document.addEventListener('keydown', e => {
     if ($('#xpanel').classList.contains('open')) panel(false);
     return;
   }
-  const row = e.target.closest('tr[data-act]');
+  const row = e.target.closest('tr[data-act], .gz');
   if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
   const tab = e.target.closest('[role=tab]');
   if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
