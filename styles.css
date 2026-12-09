@@ -211,3 +211,8 @@ body.xopen .stage{right:480px}
 .t tr.crit td:first-child{box-shadow:inset 3px 0 0 var(--c5)}
 .t tr.crit td:first-child{padding-left:12px}
 .alrt{display:inline-flex;width:16px;height:16px}.alrt svg{width:16px;height:16px}
+.menu .ck{justify-content:flex-start;gap:10px}
+.menu .ck .box{width:16px;height:16px;border-radius:4px;border:1px solid var(--bd2);display:grid;place-items:center;flex:none}
+.menu .ck[aria-checked=true] .box{background:var(--mint);border-color:var(--mint);color:#04210f}
+.menu .ck .box svg{width:12px;height:12px}
+.menu .ck[aria-disabled=true]{opacity:.55}

@@ -88,7 +88,7 @@ const getF = id => {
 };
 
 /* ---------------- state ---------------- */
-const S = { view: 'after', tab: 'network', time: 0, dev: 0, filters: [], show: 'gb', sort: 'risk', rule: 'none', uid: 'none', ruleApps: [] };
+const S = { view: 'after', tab: 'network', time: 0, dev: 0, filters: [], cols: { gb: true, ses: true, thr: true, files: true }, sort: 'risk', rule: 'none', uid: 'none', ruleApps: [] };
 const k = () => TIME[S.time][1] * DEV[S.dev][1];
 const pass = r => S.filters.every(id => getF(id)[1](r));
 
@@ -186,15 +186,17 @@ const card = (icon, bg, fg, title, sub, right, body) => `<div class="card"><div 
 const emptyRow = cols => `<tr><td colspan="${cols}" class="empty">No rows match these filters. <button class="addf" data-act="clearf">Clear filters</button></td></tr>`;
 const bars = (rows, color) => { const max = Math.max(...rows.map(r => r[1]), 1); return `<div class="bars">${rows.map(([l, v, txt, c]) => `<div><span>${l}</span><i style="width:${Math.max(2, v / max * 100)}%;background:${c || color}"></i><span>${txt}</span></div>`).join('')}</div>`; };
 const dd = (id, label, val) => `<span class="ddw"><button class="ghost" data-menu="${id}" aria-haspopup="true" aria-expanded="false"><em>${label}</em> ${val} <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><div class="menu" id="${id}" role="menu"></div></span>`;
-const SHOW = { gb: 'Bytes', ses: 'Sessions', thr: 'Threats' };
+const COLS = { gb: ['Bytes', fb], ses: ['Sessions', fn], thr: ['Threats', fn], files: ['Files', fn] };
 
 function lowerNetwork() {
-  const K = k(), m = S.show;
+  const K = k(), vis = Object.keys(COLS).filter(c => S.cols[c]);
+  if (S.sort !== 'risk' && !S.cols[S.sort]) S.sort = 'risk';
+  const m = S.sort !== 'risk' ? S.sort : vis[0];   // metric that gets the inline bar
   let rows = APPS.filter(pass);
   rows.sort((a, b) => S.sort === 'risk' ? (b.risk - a.risk) || (b[m] - a[m]) : (b[m] - a[m]));
   const max = Math.max(...APPS.map(a => a[m]), 1);
-  const cell = (a, key, fmt) => `<td class="n ${key === 'thr' && a.thr ? 'hot' : ''}">${fmt(a[key] * K)}${key === m ? `<span class="bar" style="width:${Math.max(2, a[key] / max * 56)}px"></span>` : ''}</td>`;
-  const tbody = rows.length ? rows.map(a => `<tr class="${a.risk === 5 ? 'crit' : ''}" data-act="appd" data-arg="${a.app}" tabindex="0"><td class="nm">${a.app}<span class="sub">${a.cat}</span></td><td>${sev(a.risk)}</td>${cell(a, 'gb', fb)}${cell(a, 'ses', fn)}${cell(a, 'thr', fn)}<td class="n">${fn(a.files * K)}</td></tr>`).join('') : emptyRow(6);
+  const cell = (a, key) => `<td class="n ${key === 'thr' && a.thr ? 'hot' : ''}">${COLS[key][1](a[key] * K)}${key === m ? `<span class="bar" style="width:${Math.max(2, a[key] / max * 56)}px"></span>` : ''}</td>`;
+  const tbody = rows.length ? rows.map(a => `<tr class="${a.risk === 5 ? 'crit' : ''}" data-act="appd" data-arg="${a.app}" tabindex="0"><td class="nm">${a.app}<span class="sub">${a.cat}</span></td><td>${sev(a.risk)}</td>${vis.map(c => cell(a, c)).join('')}</tr>`).join('') : emptyRow(2 + vis.length);
   // treemap by category (from filtered apps)
   const cats = {};
   for (const a of rows) { const c = cats[a.cat] || (cats[a.cat] = { gb: 0, risk: 0, apps: [] }); c.gb += a.gb; c.risk = Math.max(c.risk, a.risk); c.apps.push(a.app); }
@@ -204,10 +206,10 @@ function lowerNetwork() {
   const tint = { 5: ['rgba(255,77,106,.22)', 'rgba(255,77,106,.6)'], 4: ['rgba(255,138,61,.18)', 'rgba(255,138,61,.5)'], 3: ['rgba(245,194,66,.16)', 'rgba(245,194,66,.5)'], 2: ['rgba(76,195,138,.14)', 'rgba(76,195,138,.45)'], 1: ['rgba(76,195,138,.14)', 'rgba(76,195,138,.45)'] };
   const catF = S.filters.find(f => f.startsWith('cat:'));
   const tm = list.length ? `<div class="tm" style="grid-template-columns:${list.map(([, c]) => Math.max(c.gb, tot * .14).toFixed(0) + 'fr').join(' ')}">${list.map(([n, c]) => `<button style="background:${tint[c.risk][0]};border-color:${tint[c.risk][1]}" class="${catF && catF !== 'cat:' + n ? 'dim' : ''}" ${n === 'other' ? 'data-act="toast" data-arg="Other: ' + c.apps.join(', ') + '"' : `data-act="addf" data-arg="cat:${n}"`} title="${n === 'other' ? c.apps.join(', ') : 'Filter by ' + n}"><span>${n}</span><small>${fb(c.gb * K)} · ${n === 'other' ? c.apps.length + ' categories' : c.apps.slice(0, 2).join(', ')}</small></button>`).join('')}</div>` : '';
-  const left = card('apps', '#203a5c', '#9cc8ff', 'Application usage', S.sort === 'risk' ? 'Sorted by risk, then ' + SHOW[m].toLowerCase() : 'Sorted by ' + SHOW[m].toLowerCase(),
-    `<span data-pin="3" style="display:flex;gap:10px">${dd('mShow', 'Show', SHOW[m])}${dd('mSort', 'Sort', S.sort === 'risk' ? 'Risk' : 'Volume')}</span>`,
+  const left = card('apps', '#203a5c', '#9cc8ff', 'Application usage', S.sort === 'risk' ? 'Sorted by risk, then ' + COLS[m][0].toLowerCase() : 'Sorted by ' + COLS[m][0].toLowerCase(),
+    `<span data-pin="3" style="display:flex;gap:10px">${dd('mCols', 'Columns', vis.length === 4 ? 'All' : vis.length + ' of 4')}${dd('mSort', 'Sort', S.sort === 'risk' ? 'Risk' : COLS[S.sort][0])}</span>`,
     `<div data-pin="4">${tm}<div class="lgd" style="margin-top:6px"><span>Size = volume · color = highest risk in category · click to filter</span><span><i style="background:var(--c5)"></i>5</span><span><i style="background:var(--c4)"></i>4</span><span><i style="background:var(--c3)"></i>3</span><span><i style="background:var(--c1)"></i>1–2</span></div></div>
-     <table class="t" data-pin="5"><thead><tr><th>Application</th><th>Risk</th><th class="n">Bytes</th><th class="n">Sessions</th><th class="n">Threats</th><th class="n">Files</th></tr></thead><tbody>${tbody}</tbody></table>
+     <table class="t" data-pin="5"><thead><tr><th>Application</th><th>Risk</th>${vis.map(c => `<th class="n">${COLS[c][0]}</th>`).join('')}</tr></thead><tbody>${tbody}</tbody></table>
      <div class="foot"><span>${rows.length} of ${APPS.length} top applications · 46 in total</span><button data-act="toast" data-arg="Full application list is outside the scope of this prototype">All applications ›</button></div>`);
   const users = USERS.filter(pass), umax = USERS[0].gb;
   const ub = users.map(u => `<tr class="${u.bad ? 'bad crit' : ''}" ${u.bad ? 'data-pin="6"' : ''} data-act="${u.bad ? 'uid' : 'toast'}" data-arg="${u.bad ? '' : 'User details are outside the scope of this prototype'}" tabindex="0"><td>${u.bad ? `<b style="color:#ff8fa3">Unidentified</b><span class="sub" style="color:#d6a3ad">IP addresses not mapped to a person</span>` : `<span class="nm">${u.user}</span>`}</td><td class="n">${fb(u.gb * K)}<span class="bar" style="width:${Math.max(1, u.gb / umax * 56)}px"></span></td><td class="n ${u.thr ? 'hot' : ''}">${fn(u.thr * K)}</td><td class="n">${u.apps}</td></tr>`).join('') || emptyRow(4);
@@ -257,9 +259,10 @@ const LOWER = { network: lowerNetwork, threats: lowerThreats, blocked: lowerBloc
 
 function renderLower() {
   $('#lower').innerHTML = LOWER[S.tab]();
-  if ($('#mShow')) {
-    $('#mShow').innerHTML = Object.entries(SHOW).map(([kk, l]) => `<button role="menuitemradio" aria-checked="${S.show === kk}" class="${S.show === kk ? 'on' : ''}" data-act="show" data-arg="${kk}">${l}</button>`).join('');
-    $('#mSort').innerHTML = [['risk', 'Risk, then volume'], ['volume', 'Volume']].map(([kk, l]) => `<button role="menuitemradio" aria-checked="${S.sort === kk}" class="${S.sort === kk ? 'on' : ''}" data-act="sort" data-arg="${kk}">${l}</button>`).join('');
+  if ($('#mCols')) {
+    const n = Object.values(S.cols).filter(Boolean).length;
+    $('#mCols').innerHTML = '<div class="lbl">Show columns</div>' + Object.entries(COLS).map(([kk, [l]]) => `<button role="menuitemcheckbox" class="ck" aria-checked="${S.cols[kk]}" data-act="col" data-arg="${kk}" ${S.cols[kk] && n === 1 ? 'aria-disabled="true" title="At least one column stays visible"' : ''}><span class="box">${S.cols[kk] ? '<svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.4 2.4 4.6-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>' : ''}</span>${l}</button>`).join('');
+    $('#mSort').innerHTML = [['risk', 'Risk, then volume'], ...Object.entries(COLS).filter(([kk]) => S.cols[kk]).map(([kk, [l]]) => [kk, l])].map(([kk, l]) => `<button role="menuitemradio" aria-checked="${S.sort === kk}" class="${S.sort === kk ? 'on' : ''}" data-act="sort" data-arg="${kk}">${l}</button>`).join('');
   }
 }
 
@@ -370,7 +373,12 @@ const A = {
   addf: id => { if (!S.filters.includes(id)) { if (id.startsWith('cat:')) S.filters = S.filters.filter(f => !f.startsWith('cat:')); S.filters.push(id); } closeDrawer(); render(); },
   rmf: id => { S.filters = S.filters.filter(f => f !== id); render(); },
   clearf: () => { S.filters = []; render(); },
-  show: m => { S.show = m; render(); },
+  col: c => {
+    if (S.cols[c] && Object.values(S.cols).filter(Boolean).length === 1) return toast('At least one column stays visible');
+    S.cols[c] = !S.cols[c]; render();
+    const m = $('#mCols'); m.classList.add('open'); $('[data-menu="mCols"]').setAttribute('aria-expanded', 'true');
+    const b = m.querySelector(`[data-arg="${c}"]`); b && b.focus();
+  },
   sort: m => { S.sort = m; render(); },
   driver: n => { const c = $('#f' + n); c.classList.add('flash'); c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); setTimeout(() => c.classList.remove('flash'), 900); },
   uid: () => uidDrawer(),
@@ -394,7 +402,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]');
   if (!e.target.closest('.menu')) closeMenus();
   if (!e.target.closest('#flyout, #bExpand')) { $('#flyout').classList.remove('open'); $('#bExpand').setAttribute('aria-expanded', 'false'); }
-  if (a && A[a.dataset.act]) { closeMenus(); A[a.dataset.act](a.dataset.arg); }
+  if (a && A[a.dataset.act]) { if (a.dataset.act !== 'col') closeMenus(); A[a.dataset.act](a.dataset.arg); }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
