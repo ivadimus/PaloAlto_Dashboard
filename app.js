@@ -153,11 +153,13 @@ $('#flyout').insertAdjacentHTML('beforeend', NAV.map(([n, p]) => `<button class=
     $('.gz .v b').textContent = v.toFixed(1);
   };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (still) draw(V); else { const t0 = performance.now(), D = 700; const step = t => { const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); draw(V * e); if (p < 1) requestAnimationFrame(step); }; draw(0); requestAnimationFrame(step); }
+  if (still) draw(V); else { const DELAY = 1000, D = 1600; let t0; const step = t => { t0 = t0 || t; const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); draw(V * e); if (p < 1) requestAnimationFrame(step); }; draw(0); setTimeout(() => requestAnimationFrame(step), DELAY); }
   const v = [2.8, 2.7, 2.8, 2.9, 2.8, 2.7, 2.8, 2.9, 2.9, 2.8, 2.8, 2.9, 2.9, 3.0, 3.0, 3.1, 3.2, 3.2, 3.3, 3.4, 3.4, 3.5, 3.6, 3.6];
   const W = 196, H = 62, lo = 2.4, hi = 3.8, y = x => H - 6 - (x - lo) / (hi - lo) * (H - 12), X = i => 2 + i * (W - 8) / (v.length - 1);
   const line = v.map((x, i) => `${X(i)},${y(x)}`).join(' ');
-  $('#spark').innerHTML = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".3"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="${W}" y1="${y(2.8)}" y2="${y(2.8)}" stroke="#93a3b4" stroke-dasharray="3 3"/><polygon points="${X(0)},${H} ${line} ${X(v.length - 1)},${H}" fill="url(#sg)"/><polyline points="${line}" fill="none" stroke="#ff8a3d" stroke-width="2"/><circle cx="${X(v.length - 1)}" cy="${y(3.6)}" r="3.5" fill="#fff"/>`;
+  $('#spark').innerHTML = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".3"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="${W}" y1="${y(2.8)}" y2="${y(2.8)}" stroke="#93a3b4" stroke-dasharray="3 3"/><polygon id="spArea" points="${X(0)},${H} ${line} ${X(v.length - 1)},${H}" fill="url(#sg)"/><polyline id="spLine" points="${line}" fill="none" stroke="#ff8a3d" stroke-width="2"/><circle id="spDot" cx="${X(v.length - 1)}" cy="${y(3.6)}" r="3.5" fill="#fff"/>`;
+  const sl = $('#spLine'); sl.style.setProperty('--len', Math.ceil(sl.getTotalLength()) + 1);
+  if (!still) { document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 9000); }
   $('#drivers').innerHTML = [[1, 'No user', 'var(--c5)', 100, 52], [2, 'Risk-5 apps', 'var(--c4)', 60, 31], [3, 'ftp threats', 'var(--c3)', 33, 17]]
     .map(([n, l, c, w, p]) => `<button data-act="driver" data-arg="${n}" title="Show finding ${n}"><span class="num">${n}</span><span>${l}</span><i style="background:${c};width:${w}%"></i><span class="pc">${p}%</span></button>`).join('');
 })();
