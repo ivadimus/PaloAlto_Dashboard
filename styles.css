@@ -251,3 +251,5 @@ body.xopen .stage{right:480px}
 .fi{grid-template-columns:auto 1fr auto}
 [hidden]{display:none!important}
 .act .go i{flex:none}
+.scrim{z-index:78}.drawer{z-index:80;box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+.radio input{width:auto;flex:none}.radio label{justify-content:flex-start;text-align:left}.act{flex-wrap:wrap;row-gap:2px}
