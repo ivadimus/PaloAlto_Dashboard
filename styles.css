@@ -201,3 +201,13 @@ body.xopen .stage{right:480px}
 .stage{transition:right .22s}
 .act .sec{white-space:nowrap}
 .tm button span,.tm button small{max-width:100%;overflow:hidden;text-overflow:ellipsis;display:block}
+/* severity badges */
+.rk{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px;border:1px solid;border-radius:6px;padding:2px 8px 2px 6px;white-space:nowrap}
+.rk svg{width:12px;height:12px}
+.rk5{color:#ffb3c0;background:rgba(255,77,106,.16);border-color:rgba(255,77,106,.5)}.rk5 svg{color:var(--c5)}
+.rk4{color:#ffc79e;background:rgba(255,138,61,.14);border-color:rgba(255,138,61,.45)}.rk4 svg{color:var(--c4)}
+.rk3{color:#f7dc8f;background:rgba(245,194,66,.12);border-color:rgba(245,194,66,.42)}.rk3 svg{color:var(--c3)}
+.rk2{color:#a8ecc8;background:rgba(76,195,138,.12);border-color:rgba(76,195,138,.42)}.rk2 svg{color:var(--c1)}
+.t tr.crit td:first-child{box-shadow:inset 3px 0 0 var(--c5)}
+.t tr.crit td:first-child{padding-left:12px}
+.alrt{display:inline-flex;width:16px;height:16px}.alrt svg{width:16px;height:16px}

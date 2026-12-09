@@ -134,8 +134,8 @@
 
     <div class="xi" id="x5"><div class="hd"><span class="n">5</span><b>Table: risk in words, full column names</b></div><dl>
       <dt>Before</dt><dd>Headers cut to “SESSIO…”, “CONTE…”. Risk is a digit in a colored square where 4 and 5 look alike.</dd>
-      <dt>After</dt><dd>Full headers, “5 · Critical” with a severity chevron (the same one Cortex uses), non-zero threats highlighted, inline volume bars.</dd>
-      <dt>Why</dt><dd>Color alone fails for color-blind users and at a glance. Words plus shape are readable by everyone. Click a row for app details.</dd></dl>
+      <dt>After</dt><dd>Full headers. Risk is a tinted badge with a chevron and a word: red “5 · Critical”, orange High, yellow Medium, green Low (the severity chevrons Cortex uses). Critical rows get a thin red edge, so bittorrent, ftp and smtp stand out without painting the whole table. App names stay white because they are links.</dd>
+      <dt>Why</dt><dd>Color finds the problem in a second; shape and word make it readable for the ~8% of men with color-vision deficiency. Coloring only the risk cell keeps red rare, so it still means something. The “!” icon is reserved for the Needs attention cards, where an action is required now.</dd></dl>
       <div class="mv"><b>Kept in place</b>, columns renamed, risk column rebuilt.</div></div>
 
     <div class="xi" id="x6"><div class="hd"><span class="n">6</span><b>“None” becomes “Unidentified” and the top finding</b></div><dl>

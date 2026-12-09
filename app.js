@@ -13,8 +13,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const chev = d => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>`;
 const U2 = chev('M2 6.5l4-4 4 4M2 10.5l4-4 4 4'), U1 = chev('M2 8.5l4-4 4 4'), D1 = chev('M2 4l4 4 4-4');
 const SEV = { 5: ['Critical', 'var(--c5)', U2], 4: ['High', 'var(--c4)', U2], 3: ['Medium', 'var(--c3)', U1], 2: ['Low', 'var(--c1)', D1], 1: ['Low', 'var(--c1)', D1] };
-const sev = r => `<span class="sev" style="color:${SEV[r][1]}">${SEV[r][2]}<span style="color:#fff">${r} · ${SEV[r][0]}</span></span>`;
-const sevWord = r => `<span class="sev" style="color:${SEV[r][1]}">${SEV[r][2]}<span style="color:#fff">${SEV[r][0]}</span></span>`;
+const sev = r => `<span class="rk rk${Math.max(r, 2)}">${SEV[r][2]}${r} · ${SEV[r][0]}</span>`;
+const sevWord = r => `<span class="rk rk${Math.max(r, 2)}">${SEV[r][2]}${SEV[r][0]}</span>`;
+const ALERT = { 5: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="var(--c5)"/><path d="M8 4.2v4.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="11.4" r="1.15" fill="#fff"/></svg>',
+  4: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.3l7 12.6H1z" fill="var(--c3)" stroke="var(--c3)" stroke-width="1" stroke-linejoin="round"/><path d="M8 5.6v4" stroke="#2a1d00" stroke-width="1.9" stroke-linecap="round"/><circle cx="8" cy="11.8" r="1.05" fill="#2a1d00"/></svg>' };
 const ICON = {
   gear: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.4" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.6"/></svg>',
   shield: '<svg viewBox="0 0 16 16"><path d="M8 1.5l5.5 2v4c0 3.3-2.3 5.9-5.5 7-3.2-1.1-5.5-3.7-5.5-7v-4z" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.5 8l1.8 1.8L10.8 6.3" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>',
@@ -168,7 +170,7 @@ function renderChips() {
 function renderFindings() {
   const K = k(), act = (icon, label, a, arg = '', pin = '') => `<button class="go" data-act="${a}" data-arg="${arg}" ${pin}><i>${ICON[icon]}</i>${label}</button>`;
   const sec = (label, a, arg = '') => `<button class="sec" data-act="${a}" data-arg="${arg}">${label}</button>`;
-  const head = (n, s) => `<div class="tp"><span class="num">${n}</span><span class="caps" style="color:${s === 5 ? '#ffb3c0' : s === 0 ? '#9ff0cb' : '#f5d98a'}">${s === 0 ? '<span style="color:var(--mint)">' + U1 + '</span>' : `<span style="color:${SEV[s][1]};display:inline-flex;width:12px">${SEV[s][2]}</span>`}${s === 0 ? 'In progress' : SEV[s][0]}</span></div>`;
+  const head = (n, s) => `<div class="tp"><span class="num">${n}</span><span class="caps" style="color:${s === 5 ? '#ffb3c0' : s === 0 ? '#9ff0cb' : '#f5d98a'}">${s === 0 ? '<span style="color:var(--mint)">' + U1 + '</span>' : `<span class="alrt">${ALERT[s] || SEV[s][2]}</span>`}${s === 0 ? 'In progress' : SEV[s][0]}</span></div>`;
   let c1, c2;
   if (S.uid === 'none') c1 = `<div class="card fc c" id="f1" data-pin="1">${head(1, 5)}<b class="t">Traffic with no user</b><div class="k">${fb(3500 * K)}<small style="color:#ffb3c0">${fn(108.2e3 * K)} threats</small></div><p>99% of traffic isn’t mapped to a person, so threats can’t be traced to anyone.</p><div class="act">${act('gear', 'Set up User-ID', 'uid')}${sec('View traffic', 'addf', 'unid')}</div></div>`;
   else c1 = `<div class="card fc ok" id="f1" data-pin="1">${head(1, 0)}<b class="t">User-ID setup started</b><div class="k">2 zones<small style="color:#9ff0cb">${S.uidSrc}</small></div><p>Names will replace “Unidentified” as new logs arrive. Check this card again in 24 hours.</p><div class="act"><span class="st">✓ Pending commit</span>${sec('Undo', 'uidUndo')}</div></div>`;
@@ -192,7 +194,7 @@ function lowerNetwork() {
   rows.sort((a, b) => S.sort === 'risk' ? (b.risk - a.risk) || (b[m] - a[m]) : (b[m] - a[m]));
   const max = Math.max(...APPS.map(a => a[m]), 1);
   const cell = (a, key, fmt) => `<td class="n ${key === 'thr' && a.thr ? 'hot' : ''}">${fmt(a[key] * K)}${key === m ? `<span class="bar" style="width:${Math.max(2, a[key] / max * 56)}px"></span>` : ''}</td>`;
-  const tbody = rows.length ? rows.map(a => `<tr data-act="appd" data-arg="${a.app}" tabindex="0"><td class="nm">${a.app}<span class="sub">${a.cat}</span></td><td>${sev(a.risk)}</td>${cell(a, 'gb', fb)}${cell(a, 'ses', fn)}${cell(a, 'thr', fn)}<td class="n">${fn(a.files * K)}</td></tr>`).join('') : emptyRow(6);
+  const tbody = rows.length ? rows.map(a => `<tr class="${a.risk === 5 ? 'crit' : ''}" data-act="appd" data-arg="${a.app}" tabindex="0"><td class="nm">${a.app}<span class="sub">${a.cat}</span></td><td>${sev(a.risk)}</td>${cell(a, 'gb', fb)}${cell(a, 'ses', fn)}${cell(a, 'thr', fn)}<td class="n">${fn(a.files * K)}</td></tr>`).join('') : emptyRow(6);
   // treemap by category (from filtered apps)
   const cats = {};
   for (const a of rows) { const c = cats[a.cat] || (cats[a.cat] = { gb: 0, risk: 0, apps: [] }); c.gb += a.gb; c.risk = Math.max(c.risk, a.risk); c.apps.push(a.app); }
@@ -208,7 +210,7 @@ function lowerNetwork() {
      <table class="t" data-pin="5"><thead><tr><th>Application</th><th>Risk</th><th class="n">Bytes</th><th class="n">Sessions</th><th class="n">Threats</th><th class="n">Files</th></tr></thead><tbody>${tbody}</tbody></table>
      <div class="foot"><span>${rows.length} of ${APPS.length} top applications · 46 in total</span><button data-act="toast" data-arg="Full application list is outside the scope of this prototype">All applications ›</button></div>`);
   const users = USERS.filter(pass), umax = USERS[0].gb;
-  const ub = users.map(u => `<tr class="${u.bad ? 'bad' : ''}" ${u.bad ? 'data-pin="6"' : ''} data-act="${u.bad ? 'uid' : 'toast'}" data-arg="${u.bad ? '' : 'User details are outside the scope of this prototype'}" tabindex="0"><td>${u.bad ? `<b style="color:#ff8fa3">Unidentified</b><span class="sub" style="color:#d6a3ad">IP addresses not mapped to a person</span>` : `<span class="nm">${u.user}</span>`}</td><td class="n">${fb(u.gb * K)}<span class="bar" style="width:${Math.max(1, u.gb / umax * 56)}px"></span></td><td class="n ${u.thr ? 'hot' : ''}">${fn(u.thr * K)}</td><td class="n">${u.apps}</td></tr>`).join('') || emptyRow(4);
+  const ub = users.map(u => `<tr class="${u.bad ? 'bad crit' : ''}" ${u.bad ? 'data-pin="6"' : ''} data-act="${u.bad ? 'uid' : 'toast'}" data-arg="${u.bad ? '' : 'User details are outside the scope of this prototype'}" tabindex="0"><td>${u.bad ? `<b style="color:#ff8fa3">Unidentified</b><span class="sub" style="color:#d6a3ad">IP addresses not mapped to a person</span>` : `<span class="nm">${u.user}</span>`}</td><td class="n">${fb(u.gb * K)}<span class="bar" style="width:${Math.max(1, u.gb / umax * 56)}px"></span></td><td class="n ${u.thr ? 'hot' : ''}">${fn(u.thr * K)}</td><td class="n">${u.apps}</td></tr>`).join('') || emptyRow(4);
   const right = card('user', '#5a1f33', '#ff9db0', 'User activity', 'Who generates the traffic', '',
     `<table class="t"><thead><tr><th>User</th><th class="n">Bytes</th><th class="n">Threats</th><th class="n">Apps</th></tr></thead><tbody>${ub}</tbody></table>
      <div class="note">${S.uid === 'none' ? 'Until User-ID is set up, per-person investigation covers only 1% of traffic.' : 'User-ID setup is pending commit. Names will appear as new logs arrive.'}</div>
@@ -218,7 +220,7 @@ function lowerNetwork() {
 function lowerThreats() {
   const K = k(), rows = THREATS.filter(pass).sort((a, b) => b.n - a.n);
   const pill = a => a === 'alert' ? `<span class="pillst" style="color:#f5d98a;border-color:rgba(245,194,66,.5)">alert · allowed</span>` : `<span class="pillst" style="color:#9ff0cb;border-color:rgba(62,230,160,.5)">${a} · blocked</span>`;
-  const body = rows.length ? rows.map(t => `<tr data-act="thrd" data-arg="${THREATS.indexOf(t)}" tabindex="0"><td class="nm">${t.name}<span class="sub">${t.type}</span></td><td>${sevWord(t.s)}</td><td>${t.app}</td><td class="n">${fn(t.n * K)}</td><td>${pill(t.action)}</td></tr>`).join('') : emptyRow(5);
+  const body = rows.length ? rows.map(t => `<tr class="${t.s === 5 ? 'crit' : ''}" data-act="thrd" data-arg="${THREATS.indexOf(t)}" tabindex="0"><td class="nm">${t.name}<span class="sub">${t.type}</span></td><td>${sevWord(t.s)}</td><td>${t.app}</td><td class="n">${fn(t.n * K)}</td><td>${pill(t.action)}</td></tr>`).join('') : emptyRow(5);
   const by = {}; rows.forEach(t => by[t.app] = (by[t.app] || 0) + t.n);
   const alerted = rows.filter(t => t.action === 'alert').reduce((s, t) => s + t.n, 0), all = rows.reduce((s, t) => s + t.n, 0) || 1;
   return card('bug', '#5a1f33', '#ff9db0', 'Threat activity', 'Top threats by count', '', `<table class="t"><thead><tr><th>Threat</th><th>Severity</th><th>Application</th><th class="n">Count</th><th>Action</th></tr></thead><tbody>${body}</tbody></table>`)
