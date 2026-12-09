@@ -33,7 +33,8 @@ const ICON = {
 
 /* ---------------- data ---------------- */
 const TIME = [['Past hour', 1], ['Past 24 hours', 22], ['Past 7 days', 140]];
-const DEV = [['All NGFWs (32)', 1, 32], ['HQ cluster (4)', .35, 4], ['Branch offices (28)', .65, 28]];
+const DEV = [['All NGFWs (32)', 1, 32], ['HQ cluster (4)', .35, 4], ['Branch offices (28)', .65, 28], ['Lab firewall (1)', .002, 1]];
+const LAB = () => S.dev === 3;
 // [app, category, risk, GB, sessions, threats, files]  (from the original screenshot; facebook-chat sessions illustrative)
 const APPS = [
   ['web-browsing', 'general-internet', 4, 908.4, 2.4e6, 0, 0], ['http-audio', 'media', 4, 888.3, 100.2e3, 0, 0],
@@ -74,6 +75,25 @@ const TUNNELS = [['tlv-branch-01', 'IPSec', 42.1, 18.2e3, true], ['dc-backup', '
 const GATEWAYS = [['gw-tel-aviv', 'EMEA', 188, 18], ['gw-frankfurt', 'EMEA', 96, 31], ['gw-virginia', 'US-East', 84, 92], ['gw-singapore', 'APAC', 44, 140]];
 const SSL = [['Pinned-certificate apps', "Can't decrypt (technical)", 520], ['financial-services', 'Excluded by policy (privacy)', 410], ['Unsupported cipher', "Can't decrypt (technical)", 220], ['health-and-medicine', 'Excluded by policy (privacy)', 180]];
 
+// All findings, ranked. The first three are the cards; the rest live in "View all".
+const FINDINGS = [
+  [5, 'Traffic with no user', '3.5 TB · 108.2k threats', 'Set up User-ID', 'uid', ''],
+  [5, 'Risk-5 apps allowed', '436.4 GB · bittorrent, ftp, smtp', 'Create blocking rule', 'rule', ''],
+  [4, 'Threats inside ftp', '858 threats · 21.9k files', 'Investigate threats', 'investigate', ''],
+  [4, 'DNS queries to C2 domains', '41.2k queries · 14 hosts · sinkholed', 'Review hosts', 'goto', 'threats|app:dns'],
+  [4, 'DNS tunneling only alerted', '17.1k events · traffic allowed', 'Review threat', 'goto', 'threats|app:dns'],
+  [4, 'SMBv1 still in use', '48.8 GB · 1.9M sessions', 'View app', 'appd', 'ms-ds-smbv1'],
+  [4, 'Tunnel not inspected', 'cloud-overlay · VXLAN', 'Open Tunnels', 'goto', 'tunnels'],
+  [4, 'SSL traffic not decryptable', '23% · pinned certificates, old ciphers', 'Open SSL', 'goto', 'ssl'],
+  [4, 'Vulnerability profile set to alert', '24.6k events allowed', 'Open Threats', 'goto', 'threats'],
+  [4, 'Internal port sweep', '10.3k probes · 3 hosts', 'Open Threats', 'goto', 'threats|app:unknown-tcp'],
+  [3, 'Risk index above usual', '3.6 vs 2.8 · rising since 05:00', 'See drivers', 'driver', '1'],
+  [3, 'Slow GlobalProtect gateway', 'gw-singapore · 140 ms', 'Open GlobalProtect', 'goto', 'gp'],
+  [3, 'Unidentified UDP traffic', '46.2 GB · 962.4k sessions', 'View app', 'appd', 'unknown-udp'],
+  [3, 'Social media volume', 'facebook-chat · 131.9 GB', 'View app', 'appd', 'facebook-chat'],
+  [3, 'Decryption exclusions', '15% of SSL · privacy categories', 'Open SSL', 'goto', 'ssl']
+];
+const LAB_FINDINGS = [FINDINGS[11], FINDINGS[13]];
 const FILTERS = {
   r4: ['Risk ≥ 4', r => r.risk == null || r.risk >= 4],
   r5: ['Risk = 5', r => r.risk == null || r.risk === 5],
@@ -88,7 +108,7 @@ const getF = id => {
 };
 
 /* ---------------- state ---------------- */
-const S = { view: 'after', tab: 'network', time: 0, dev: 0, filters: [], cols: { gb: true, ses: true, thr: true, files: true }, sort: 'risk', rule: 'none', uid: 'none', ruleApps: [] };
+const S = { view: 'after', tab: 'network', time: 0, dev: 0, filters: [], cols: { gb: true, ses: true, thr: true, files: true }, sort: 'risk', rule: 'none', uid: 'none', ruleApps: [], collapsed: (() => { try { return localStorage.getItem('acc-attn') === '1'; } catch (e) { return false; } })(), fsev: 0 };
 const k = () => TIME[S.time][1] * DEV[S.dev][1];
 const pass = r => S.filters.every(id => getF(id)[1](r));
 
@@ -152,7 +172,7 @@ const TABS = () => [
   ['threats', 'Threats', fn(108.2e3 * k()), 'var(--c5)', '#ff8fa3'],
   ['blocked', 'Blocked', fn(14.2e3 * k()), 'var(--c1)'],
   ['tunnels', 'Tunnels', '3 · 1 uninspected', 'var(--c3)'],
-  ['gp', 'GlobalProtect', Math.round(412 * DEV[S.dev][1]) + ' users', 'var(--c1)'],
+  ['gp', 'GlobalProtect', (n => n + (n === 1 ? ' user' : ' users'))(Math.max(1, Math.round(412 * DEV[S.dev][1]))), 'var(--c1)'],
   ['ssl', 'SSL', '62% decrypted', 'var(--c3)']
 ];
 function renderTabs() {
@@ -172,8 +192,8 @@ function renderFindings() {
   const sec = (label, a, arg = '') => `<button class="sec" data-act="${a}" data-arg="${arg}">${label}</button>`;
   const head = (n, s) => `<div class="tp"><span class="num">${n}</span><span class="caps" style="color:${s === 5 ? '#ffb3c0' : s === 0 ? '#9ff0cb' : '#f5d98a'}">${s === 0 ? '<span style="color:var(--mint)">' + U1 + '</span>' : `<span class="alrt">${ALERT[s] || SEV[s][2]}</span>`}${s === 0 ? 'In progress' : SEV[s][0]}</span></div>`;
   let c1, c2;
-  if (S.uid === 'none') c1 = `<div class="card fc c" id="f1" data-pin="1">${head(1, 5)}<b class="t">Traffic with no user</b><div class="k">${fb(3500 * K)}<small style="color:#ffb3c0">${fn(108.2e3 * K)} threats</small></div><p>99% of traffic isn’t mapped to a person, so threats can’t be traced to anyone.</p><div class="act">${act('gear', 'Set up User-ID', 'uid')}${sec('View traffic', 'addf', 'unid')}</div></div>`;
-  else c1 = `<div class="card fc ok" id="f1" data-pin="1">${head(1, 0)}<b class="t">User-ID setup started</b><div class="k">2 zones<small style="color:#9ff0cb">${S.uidSrc}</small></div><p>Names will replace “Unidentified” as new logs arrive. Check this card again in 24 hours.</p><div class="act"><span class="st">✓ Pending commit</span>${sec('Undo', 'uidUndo')}</div></div>`;
+  if (S.uid === 'none') c1 = `<div class="card fc c" id="f1">${head(1, 5)}<b class="t">Traffic with no user</b><div class="k">${fb(3500 * K)}<small style="color:#ffb3c0">${fn(108.2e3 * K)} threats</small></div><p>99% of traffic isn’t mapped to a person, so threats can’t be traced to anyone.</p><div class="act">${act('gear', 'Set up User-ID', 'uid')}${sec('View traffic', 'addf', 'unid')}</div></div>`;
+  else c1 = `<div class="card fc ok" id="f1">${head(1, 0)}<b class="t">User-ID setup started</b><div class="k">2 zones<small style="color:#9ff0cb">${S.uidSrc}</small></div><p>Names will replace “Unidentified” as new logs arrive. Check this card again in 24 hours.</p><div class="act"><span class="st">✓ Pending commit</span>${sec('Undo', 'uidUndo')}</div></div>`;
   if (S.rule === 'none') c2 = `<div class="card fc c" id="f2">${head(2, 5)}<b class="t">Risk-5 apps allowed</b><div class="k">${fb(436.4 * K)}<small style="color:#ffb3c0">3 apps</small></div><p>bittorrent · ftp · smtp. Current policy lets them through.</p><div class="act">${act('shield', 'Create blocking rule', 'rule', '', 'data-pin="7"')}${sec('Filter', 'addf', 'r5')}</div></div>`;
   else if (S.rule === 'pending') c2 = `<div class="card fc h" id="f2">${head(2, 4).replace('High', 'Pending commit')}<b class="t">Rule added to candidate config</b><div class="k">${S.ruleApps.length} apps<small style="color:#f5d98a">not pushed yet</small></div><p>Nothing is blocked yet. Commit to push the rule to ${DEV[S.dev][2]} firewalls.</p><div class="act">${act('up', 'Commit and push', 'commit', '', 'data-pin="7"')}${sec('Edit rule', 'rule')}</div></div>`;
   else c2 = `<div class="card fc ok" id="f2">${head(2, 0).replace('In progress', 'Resolved')}<b class="t">Risk-5 apps blocked</b><div class="k">${S.ruleApps.length} apps<small style="color:#9ff0cb">${S.ruleApps.join(' · ')}</small></div><p>Rule “${esc(S.ruleName)}” is live on ${DEV[S.dev][2]} firewalls. New sessions are denied.</p><div class="act"><span class="st" data-pin="7">✓ Pushed</span>${sec('View in Policies', 'toast', 'Policies is outside the scope of this prototype')}</div></div>`;
@@ -266,7 +286,28 @@ function renderLower() {
   }
 }
 
-function render() { renderMenus(); renderTabs(); renderChips(); renderFindings(); renderLower(); placePins(); }
+function renderAttn() {
+  const list = LAB() ? LAB_FINDINGS : FINDINGS, c = s => list.filter(f => f[0] === s).length;
+  const lab = LAB();
+  $('#attnCounts').innerHTML = [[5, 'Critical'], [4, 'High'], [3, 'Medium']].filter(([s]) => c(s)).map(([s, l]) => `<button class="rk rk${s}" data-act="allf" data-arg="${s}">${s === 5 ? U2 : s === 4 ? U2 : U1}${c(s)} ${l}</button>`).join('');
+  $('#viewAll').textContent = `View all ${list.length} findings ›`;
+  $('#viewAll').hidden = lab;
+  $('#row1').hidden = lab || S.collapsed;
+  $('#allClear').hidden = !lab;
+  $('#bCollapse').hidden = lab;
+  $('#bCollapse').setAttribute('aria-expanded', !S.collapsed);
+  $('#bCollapse').innerHTML = S.collapsed ? `<span style="color:var(--c4);font-weight:700">Risk 3.6</span> Expand <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>` : `Collapse <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 8l4-4 4 4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>`;
+}
+function findingsDrawer() {
+  const list = LAB() ? LAB_FINDINGS : FINDINGS, rows = list.filter(f => !S.fsev || f[0] === S.fsev);
+  const seg = [[0, 'All ' + list.length], [5, 'Critical'], [4, 'High'], [3, 'Medium']].filter(([s]) => !s || list.some(f => f[0] === s))
+    .map(([s, l]) => `<button aria-pressed="${S.fsev === s}" data-act="fsev" data-arg="${s}">${l}${s ? ' ' + list.filter(f => f[0] === s).length : ''}</button>`).join('');
+  openDrawer('All findings', `<p style="margin:0;color:#c3cdd8">Ranked by severity, then scale. The top three are pinned as cards on the dashboard. Related events are grouped into one finding.</p>
+    <div class="fseg" role="group" aria-label="Severity">${seg}</div>
+    <div class="flist">${rows.map(f => { const i = FINDINGS.indexOf(f); return `<div class="fi${i < 3 ? ' top' : ''}">${sevWord(f[0])}<div><b>${f[1]}</b><small>${f[2]}${i < 3 ? ' · on dashboard' : ''}</small></div><button class="btn sm" data-act="${f[4]}" data-arg="${f[5]}">${f[3]}</button></div>`; }).join('')}</div>`,
+    `<button class="btn" data-act="close">Close</button>`);
+}
+function render() { renderMenus(); renderTabs(); renderChips(); renderAttn(); renderFindings(); renderLower(); placePins(); }
 
 /* ---------------- drawer ---------------- */
 let lastFocus;
@@ -317,7 +358,7 @@ function threatDrawer(i) {
 }
 
 /* ---------------- explanation + pins ---------------- */
-const ANCHOR = { 3: 'l', 6: 'l', 7: 'l', 8: 'l' };
+const ANCHOR = { 1: 'l', 3: 'l', 6: 'l', 7: 'l', 8: 'l' };
 function placePins() {
   const layer = $('#pinsAfter'); layer.innerHTML = '';
   if (!document.body.classList.contains('explain') || S.view !== 'after') return;
@@ -380,7 +421,7 @@ const A = {
     const b = m.querySelector(`[data-arg="${c}"]`); b && b.focus();
   },
   sort: m => { S.sort = m; render(); },
-  driver: n => { const c = $('#f' + n); c.classList.add('flash'); c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); setTimeout(() => c.classList.remove('flash'), 900); },
+  driver: n => { closeDrawer(); if (S.collapsed) { S.collapsed = false; render(); } const c = $('#f' + n); c.classList.add('flash'); c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); setTimeout(() => c.classList.remove('flash'), 900); },
   uid: () => uidDrawer(),
   startUid: () => { S.uidSrc = ($('input[name=src]:checked') || {}).value || 'Cloud Identity Engine'; S.uid = 'started'; closeDrawer(); render(); toast('User-ID added to candidate config · ' + S.uidSrc); },
   uidUndo: () => { S.uid = 'none'; render(); toast('User-ID change removed from candidate config'); },
@@ -389,10 +430,14 @@ const A = {
   rmRuleApp: a => { S.ruleName = $('#rName').value; S.ruleApps = S.ruleApps.filter(x => x !== a); ruleDrawer(); },
   addRule: () => { S.ruleName = $('#rName').value || 'Block risk-5 apps'; S.rule = 'pending'; closeDrawer(); render(); toast(`Rule “${S.ruleName}” added to candidate config · commit to push to ${DEV[S.dev][2]} firewalls`); },
   commit: () => { S.rule = 'committed'; render(); toast(`Committed and pushed to ${DEV[S.dev][2]} firewalls`); },
-  investigate: () => { S.tab = 'threats'; if (!S.filters.includes('app:ftp')) S.filters.push('app:ftp'); render(); toast('Threats tab · filtered to ftp'); },
+  investigate: () => { closeDrawer(); S.tab = 'threats'; if (!S.filters.includes('app:ftp')) S.filters.push('app:ftp'); render(); toast('Threats tab · filtered to ftp'); },
   appd: name => appDrawer(name),
   thrd: i => threatDrawer(+i),
   close: () => closeDrawer(),
+  allf: s => { S.fsev = +s || 0; findingsDrawer(); },
+  fsev: s => { S.fsev = +s; findingsDrawer(); },
+  collapse: () => { S.collapsed = !S.collapsed; try { localStorage.setItem('acc-attn', S.collapsed ? '1' : '0'); } catch (e) {} render(); },
+  goto: arg => { const [tab, f] = arg.split('|'); closeDrawer(); S.tab = tab; if (f && !S.filters.includes(f)) S.filters.push(f); render(); $('#lower').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   pin: n => focusPin(+n)
 };
 

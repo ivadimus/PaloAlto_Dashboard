@@ -72,17 +72,27 @@
           <span class="ddw"><button class="addf" data-menu="mAdd" aria-haspopup="true" aria-expanded="false">+ Add filter</button><div class="menu left" id="mAdd" role="menu"></div></span>
         </div>
 
-        <div class="row1">
-          <div class="card" id="riskCard" data-pin="2">
-            <div style="display:flex;align-items:center"><span class="caps">Network risk index</span><span class="r dl" style="color:var(--c4)">▲ 0.8 vs usual</span></div>
-            <div class="ri">
-              <div class="gz"><svg id="gauge" width="168" height="112" viewBox="0 0 168 112" role="img" aria-label="Risk index 3.6 of 5, elevated"></svg><div class="v"><b>3.6</b><span style="color:var(--c4)">ELEVATED</span></div></div>
-              <div class="spk"><small>Last 24 h · dashed = usual level (2.8)</small><svg id="spark" viewBox="0 0 196 62" preserveAspectRatio="none" role="img" aria-label="Risk index over 24 hours, rising since 05:00"></svg><small>Rising since 05:00</small></div>
-              <div class="drv" id="drivers"></div>
-            </div>
+        <section class="attn" id="attn" aria-label="Needs attention">
+          <div class="attn-h" data-pin="1">
+            <span class="caps">Needs attention</span>
+            <span class="cnt" id="attnCounts"></span>
+            <span class="r"><button class="lnk" data-act="allf" id="viewAll"></button><button class="ghost sm" data-act="collapse" id="bCollapse" aria-expanded="true" aria-controls="row1"></button></span>
           </div>
-          <div id="findings" style="display:contents"></div>
-        </div>
+          <div class="row1" id="row1">
+            <div class="card" id="riskCard" data-pin="2">
+              <div style="display:flex;align-items:center;gap:8px"><span class="caps">Network risk index</span><span class="r dl" style="color:var(--c4)">▲ 0.8 vs usual</span></div>
+              <div class="ri">
+                <div class="gz"><svg id="gauge" width="168" height="112" viewBox="0 0 168 112" role="img" aria-label="Risk index 3.6 of 5, elevated"></svg><div class="v"><b>3.6</b><span style="color:var(--c4)">ELEVATED</span></div></div>
+                <div class="rr">
+                  <div class="spk" title="Last 24 hours. Dashed line = usual level (2.8)"><svg id="spark" viewBox="0 0 196 62" preserveAspectRatio="none" role="img" aria-label="Risk index over 24 hours, rising since 05:00"></svg><small>24 h · rising since 05:00 · dashed = usual 2.8</small></div>
+                  <div class="drv" id="drivers"></div>
+                </div>
+              </div>
+            </div>
+            <div id="findings" style="display:contents"></div>
+          </div>
+          <div class="clear" id="allClear" hidden><span class="alrt"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="var(--c1)"/><path d="M4.8 8.2l2.2 2.2 4.2-4.6" stroke="#04210f" stroke-width="1.8" fill="none"/></svg></span><b>No critical or high findings</b><span>on this scope. Risk index 1.2 · Low, at its usual level.</span><button class="lnk r" data-act="allf">View 2 medium findings ›</button></div>
+        </section>
 
         <div class="row2" id="lower"></div>
         <div class="disclaimer">Prototype. Traffic, threat and user numbers in the Network tab come from the original ACC screenshot; everything else is illustrative.</div>
@@ -111,7 +121,8 @@
     <div class="xi" id="x1"><div class="hd"><span class="n">1</span><b>“Needs attention” row</b></div><dl>
       <dt>Before</dt><dd>Six widgets of equal weight. None of them answers “is there a problem?”. The admin scans every chart and decides alone.</dd>
       <dt>After</dt><dd>Up to three findings, ranked by severity. Each shows its scale, a one-line reason and one main action.</dd>
-      <dt>Why</dt><dd>The first question of anyone opening ACC is “is something wrong?”. Answering it in the first row cuts the time to the first action. The widgets stay below for exploration.</dd></dl>
+      <dt>Why</dt><dd>The first question of anyone opening ACC is “is something wrong?”. Answering it in the first row cuts the time to the first action. The widgets stay below for exploration.</dd>
+      <dt>Scale</dt><dd>Three cards is a deliberate cap, not a space limit. The header counts everything (“2 Critical · 8 High · 5 Medium”) and “View all 15 findings” opens a ranked list with a severity filter. Related items are grouped into one finding (three risk-5 apps = one card). The row collapses to one line and remembers it. With nothing serious, it shrinks to a thin green “No critical or high findings” bar (try Devices → Lab firewall).</dd></dl>
       <div class="mv"><b>Moved:</b> new row, placed between the tabs and the widgets. Built from data ACC already has (risk, threats, users).</div></div>
 
     <div class="xi" id="x2"><div class="hd"><span class="n">2</span><b>A risk index that explains itself</b></div><dl>
