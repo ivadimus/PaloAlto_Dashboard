@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panorama ACC — Redesign concept</title>
+<meta name="description" content="A working prototype of a redesigned Application Command Center (ACC) for Palo Alto Networks Panorama, with a Before/After switch and a numbered explanation of every change.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Presentation bar: lives outside the product -->
+<header class="pbar">
+  <div class="name">Panorama ACC — Redesign concept<small>Application Command Center · working prototype</small></div>
+  <div class="seg" role="group" aria-label="Version">
+    <button id="bBefore" aria-pressed="false">Before</button>
+    <button id="bAfter" aria-pressed="true">After</button>
+  </div>
+  <button class="xbtn" id="bExplain" aria-pressed="false" aria-controls="xpanel"><span class="d">8</span>Explanation</button>
+</header>
+
+<main class="stage" id="stage">
+
+  <!-- BEFORE -->
+  <section class="view" id="vBefore" hidden aria-label="Before: the current ACC">
+    <div class="before">
+      <div>
+        <div class="shot" id="shot">
+          <img src="assets/before.png" alt="The current Application Command Center in Panorama: six text tabs, a risk bar in the corner, widgets with radio buttons, a treemap and tables">
+          <button class="pin" data-pin="1" style="left:56.2%;top:17.3%">1</button>
+          <button class="pin" data-pin="2" style="left:85.7%;top:9.2%">2</button>
+          <button class="pin" data-pin="3" style="left:16.2%;top:21.1%">3</button>
+          <button class="pin" data-pin="4" style="left:17.4%;top:27.6%">4</button>
+          <button class="pin" data-pin="5" style="left:16.2%;top:57.2%">5</button>
+          <button class="pin" data-pin="6" style="left:58.1%;top:60.2%">6</button>
+          <button class="pin" data-pin="7" style="left:38.1%;top:4%">7</button>
+          <button class="pin" data-pin="8" style="left:15.5%;top:12.3%">8</button>
+        </div>
+        <p class="cap">Source: <a href="https://docs.paloaltonetworks.com/ngfw/administration/monitoring/use-the-application-command-center/accfirst-look" target="_blank" rel="noopener">PAN-OS documentation, “ACC — First Look”</a>. The same screen is still in the PAN-OS 12.x admin guide.<br>Yellow numbered notes are part of the original documentation image. <b style="color:#ff8a78">Coral circles</b> are this redesign’s explanation.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- AFTER: working prototype -->
+  <section class="view" id="vAfter" aria-label="After: redesigned ACC">
+    <div class="app" id="app">
+      <nav class="rail" aria-label="Main navigation">
+        <span class="logo" aria-hidden="true"></span>
+        <div class="nav" id="nav"></div>
+        <button class="expand" id="bExpand" aria-label="Expand navigation" aria-expanded="false">›</button>
+      </nav>
+      <div class="flyout" id="flyout" aria-label="Navigation"><div class="hd">Panorama</div></div>
+
+      <div class="cv" id="cv">
+        <div class="ttl">
+          <h1>Application Command Center</h1>
+          <span class="sub" id="scope">Panorama · 32 managed firewalls</span>
+          <div class="r">
+            <span class="ddw"><button class="ghost" data-menu="mTime" aria-haspopup="true" aria-expanded="false"><em>Time</em> <span id="lTime">Past hour</span> <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><div class="menu" id="mTime" role="menu"></div></span>
+            <span class="ddw"><button class="ghost" data-menu="mDev" aria-haspopup="true" aria-expanded="false"><em>Devices</em> <span id="lDev">All NGFWs (32)</span> <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><div class="menu" id="mDev" role="menu"></div></span>
+            <span class="ddw"><button class="ghost" data-menu="mExp" aria-haspopup="true" aria-expanded="false"><svg width="13" height="13" viewBox="0 0 14 14"><path d="M7 1v8M3.5 5.5L7 9l3.5-3.5M2 12.5h10" stroke="currentColor" stroke-width="1.6" fill="none"/></svg> Export</button><div class="menu" id="mExp" role="menu"></div></span>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Activity" id="tabs" data-pin="8"></div>
+
+        <div class="chips" id="filters">
+          <span style="color:var(--mu);font-size:12px">Filters</span>
+          <span id="chipList" class="chips"></span>
+          <span class="ddw"><button class="addf" data-menu="mAdd" aria-haspopup="true" aria-expanded="false">+ Add filter</button><div class="menu left" id="mAdd" role="menu"></div></span>
+        </div>
+
+        <div class="row1">
+          <div class="card" id="riskCard" data-pin="2">
+            <div style="display:flex;align-items:center"><span class="caps">Network risk index</span><span class="r dl" style="color:var(--c4)">▲ 0.8 vs usual</span></div>
+            <div class="ri">
+              <div class="gz"><svg id="gauge" width="168" height="112" viewBox="0 0 168 112" role="img" aria-label="Risk index 3.6 of 5, elevated"></svg><div class="v"><b>3.6</b><span style="color:var(--c4)">ELEVATED</span></div></div>
+              <div class="spk"><small>Last 24 h · dashed = usual level (2.8)</small><svg id="spark" viewBox="0 0 196 62" preserveAspectRatio="none" role="img" aria-label="Risk index over 24 hours, rising since 05:00"></svg><small>Rising since 05:00</small></div>
+              <div class="drv" id="drivers"></div>
+            </div>
+          </div>
+          <div id="findings" style="display:contents"></div>
+        </div>
+
+        <div class="row2" id="lower"></div>
+        <div class="disclaimer">Prototype. Traffic, threat and user numbers in the Network tab come from the original ACC screenshot; everything else is illustrative.</div>
+      </div>
+      <div id="pinsAfter" aria-hidden="false"></div>
+    </div>
+  </section>
+</main>
+
+<!-- product drawer -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="dh"><h2 id="dTitle"></h2><button class="x" id="dClose" aria-label="Close">×</button></div>
+  <div class="db" id="dBody"></div>
+  <div class="df" id="dFoot"></div>
+</aside>
+
+<!-- explanation -->
+<button class="xtab" id="xtab">Explanation</button>
+<aside class="xpanel" id="xpanel" aria-label="Explanation of the redesign">
+  <div class="dh"><h2>What changed and why</h2><button class="x" id="xClose" aria-label="Close explanation">×</button></div>
+  <div class="db" id="xBody">
+    <p class="lead">The old ACC shows <b>what is happening</b> but leaves the analysis to the admin. The redesign keeps every widget and adds two answers on top: <b>is this bad?</b> and <b>what should I do?</b></p>
+    <p class="small">Numbers on the screen match the cards below. Click a number to jump to its explanation. Switch Before / After to compare the same spot.</p>
+
+    <div class="xi" id="x1"><div class="hd"><span class="n">1</span><b>“Needs attention” row</b></div><dl>
+      <dt>Before</dt><dd>Six widgets of equal weight. None of them answers “is there a problem?”. The admin scans every chart and decides alone.</dd>
+      <dt>After</dt><dd>Up to three findings, ranked by severity. Each shows its scale, a one-line reason and one main action.</dd>
+      <dt>Why</dt><dd>The first question of anyone opening ACC is “is something wrong?”. Answering it in the first row cuts the time to the first action. The widgets stay below for exploration.</dd></dl>
+      <div class="mv"><b>Moved:</b> new row, placed between the tabs and the widgets. Built from data ACC already has (risk, threats, users).</div></div>
+
+    <div class="xi" id="x2"><div class="hd"><span class="n">2</span><b>A risk index that explains itself</b></div><dl>
+      <dt>Before</dt><dd>“3.6” on a thin color bar in the top-right corner. No scale, no normal level, no cause.</dd>
+      <dt>After</dt><dd>An arc gauge with the 0–5 scale and a status word, the change against the usual level, a 24-hour trend, and the three drivers behind the number.</dd>
+      <dt>Why</dt><dd>A number without context can’t be acted on. Each driver is numbered like its finding card, so the eye goes from “why” to “what to do”. Drivers are clickable.</dd></dl>
+      <div class="mv"><b>Moved:</b> from the top-right corner of the header → the first card of the attention row.</div></div>
+
+    <div class="xi" id="x3"><div class="hd"><span class="n">3</span><b>One “Show” and one “Sort” instead of 7 radio buttons</b></div><dl>
+      <dt>Before</dt><dd>bytes / sessions / threats / content / URLs / users / profiles, repeated in every widget. Sorted by volume, so harmless web-browsing sat on top.</dd>
+      <dt>After</dt><dd>Two compact dropdowns. Default sort is by risk, then by volume.</dd>
+      <dt>Why</dt><dd>Less visual noise, and the default order now shows the dangerous apps first. The volume view is still one click away.</dd></dl>
+      <div class="mv"><b>Moved:</b> from a radio row inside every widget → two dropdowns in the widget header.</div></div>
+
+    <div class="xi" id="x4"><div class="hd"><span class="n">4</span><b>Category treemap you can read</b></div><dl>
+      <dt>Before</dt><dd>Nested rectangles with cut-off labels and a color nobody explains.</dd>
+      <dt>After</dt><dd>Top categories with full labels, volume and example apps, plus a legend: size = volume, color = highest risk in the category.</dd>
+      <dt>Why</dt><dd>A chart without a legend forces guessing. Clicking a category adds it as a filter, so the chart is also a control.</dd></dl>
+      <div class="mv"><b>Kept in place</b>, redrawn with labels and a legend.</div></div>
+
+    <div class="xi" id="x5"><div class="hd"><span class="n">5</span><b>Table: risk in words, full column names</b></div><dl>
+      <dt>Before</dt><dd>Headers cut to “SESSIO…”, “CONTE…”. Risk is a digit in a colored square where 4 and 5 look alike.</dd>
+      <dt>After</dt><dd>Full headers, “5 · Critical” with a severity chevron (the same one Cortex uses), non-zero threats highlighted, inline volume bars.</dd>
+      <dt>Why</dt><dd>Color alone fails for color-blind users and at a glance. Words plus shape are readable by everyone. Click a row for app details.</dd></dl>
+      <div class="mv"><b>Kept in place</b>, columns renamed, risk column rebuilt.</div></div>
+
+    <div class="xi" id="x6"><div class="hd"><span class="n">6</span><b>“None” becomes “Unidentified” and the top finding</b></div><dl>
+      <dt>Before</dt><dd>The first User Activity row read “None”: 3.5 TB and 108.2k threats, 99% of traffic with no person attached. It looked like an empty value.</dd>
+      <dt>After</dt><dd>“Unidentified”, highlighted, with a line saying what it means, and a warning that per-person investigation covers only 1% of traffic.</dd>
+      <dt>Why</dt><dd>The biggest problem on the old screen was hiding in plain sight. Naming it turns a blank into a fix: set up User-ID.</dd></dl>
+      <div class="mv"><b>Moved:</b> from the first row of User Activity → finding card 1 (the row stays, now highlighted).</div></div>
+
+    <div class="xi" id="x7"><div class="hd"><span class="n">7</span><b>The action sits next to the finding</b></div><dl>
+      <dt>Before</dt><dd>To block bittorrent, the admin had to remember it, leave ACC, open Policies and build a rule from scratch.</dd>
+      <dt>After</dt><dd>“Create blocking rule” on the card opens a prefilled rule (apps, action, device group, position). It goes to the candidate config; nothing changes until Commit.</dd>
+      <dt>Why</dt><dd>Seeing and fixing in one place. The commit step keeps the safety the admin expects: nothing is pushed by accident.</dd></dl>
+      <div class="mv"><b>Moved:</b> from the Policies tab → the finding card (Policies still works as before).</div></div>
+
+    <div class="xi" id="x8"><div class="hd"><span class="n">8</span><b>Tabs become summary tiles, in the new visual language</b></div><dl>
+      <dt>Before</dt><dd>Six text tabs that say nothing until opened. A grey 2010-era look, unlike Palo Alto’s newer products.</dd>
+      <dt>After</dt><dd>The same six tabs as tiles with a key number and a status ring, so “Threats 108.2k” is visible before the click. Visual language of Cortex Cloud Command Center 2.0: navy canvas, thin borders, tinted severity cards, green actions, collapsible icon rail.</dd>
+      <dt>Why</dt><dd>One product family should feel like one product. And a tab that shows its number saves a click per tab.</dd></dl>
+      <div class="mv"><b>Kept in place:</b> same tabs, same order; restyled.</div></div>
+
+    <h3>What I deliberately kept</h3>
+    <ul>
+      <li>The information architecture: the same six activity tabs, global filters, color-by-risk, the same widgets in the same order. Admins keep their mental map.</li>
+      <li>The data. Everything comes from the logs that already power ACC. New backend work: rules that pick up to three findings, and a baseline for the risk index.</li>
+      <li>Exploration. Click, filter and drill down work as before. They become the second step, not the first.</li>
+    </ul>
+
+    <h3>How to measure success</h3>
+    <table class="mt"><thead><tr><th>Metric</th><th>Why</th></tr></thead><tbody>
+      <tr><td>Time to first action after opening ACC</td><td>Core goal: from viewing to fixing</td></tr>
+      <tr><td>Share of ACC sessions with a card action</td><td>Findings are useful, not noise</td></tr>
+      <tr><td>Share of traffic with an identified user after 30 days</td><td>Direct effect of finding 1</td></tr>
+      <tr><td>Rules created from ACC</td><td>Real improvement of the customer’s protection</td></tr>
+    </tbody></table>
+    <p class="small">Rollout: a “new ACC” toggle with a way back, plus 5–6 interviews with network admins before and after.</p>
+
+    <h3>Assumptions</h3>
+    <p class="small">I haven’t seen a live system or its users. Traffic, threat and user numbers come from the original screenshot. The 2.8 baseline, the 24-hour trend, driver shares, tile numbers and the data in the Threats, Blocked, Tunnels, GlobalProtect and SSL tabs are illustrative. “User-ID not configured” is the most common cause of “None”, but it is a hypothesis to check with real customers.</p>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,430 @@
+/* Panorama ACC redesign: working prototype.
+   Plain JavaScript, no build step. All data is local and illustrative
+   (Network tab numbers come from the original ACC screenshot). */
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* ---------------- helpers ---------------- */
+const fb = gb => gb >= 1000 ? (gb / 1000).toFixed(1) + ' TB' : gb >= 1 ? gb.toFixed(1) + ' GB' : gb * 1000 >= 1 ? Math.round(gb * 1000) + ' MB' : (gb * 1e6).toFixed(1) + ' kB';
+const fn = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const chev = d => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>`;
+const U2 = chev('M2 6.5l4-4 4 4M2 10.5l4-4 4 4'), U1 = chev('M2 8.5l4-4 4 4'), D1 = chev('M2 4l4 4 4-4');
+const SEV = { 5: ['Critical', 'var(--c5)', U2], 4: ['High', 'var(--c4)', U2], 3: ['Medium', 'var(--c3)', U1], 2: ['Low', 'var(--c1)', D1], 1: ['Low', 'var(--c1)', D1] };
+const sev = r => `<span class="sev" style="color:${SEV[r][1]}">${SEV[r][2]}<span style="color:#fff">${r} · ${SEV[r][0]}</span></span>`;
+const sevWord = r => `<span class="sev" style="color:${SEV[r][1]}">${SEV[r][2]}<span style="color:#fff">${SEV[r][0]}</span></span>`;
+const ICON = {
+  gear: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.4" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.6"/></svg>',
+  shield: '<svg viewBox="0 0 16 16"><path d="M8 1.5l5.5 2v4c0 3.3-2.3 5.9-5.5 7-3.2-1.1-5.5-3.7-5.5-7v-4z" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.5 8l1.8 1.8L10.8 6.3" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>',
+  bolt: '<svg viewBox="0 0 16 16"><path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg>',
+  up: '<svg viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" stroke-width="1.7" fill="none"/></svg>',
+  apps: '<svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
+  user: '<svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="3" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M2.5 14c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
+  bug: '<svg viewBox="0 0 16 16"><ellipse cx="8" cy="9" rx="3.5" ry="4.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8 4.5V2.5M4.5 7H2M11.5 7H14M4.5 11H2M11.5 11H14" stroke="currentColor" stroke-width="1.5"/></svg>',
+  block: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M3.8 12.2l8.4-8.4" stroke="currentColor" stroke-width="1.5"/></svg>',
+  tunnel: '<svg viewBox="0 0 16 16"><path d="M2 14V8a6 6 0 0112 0v6" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5.5 14V9a2.5 2.5 0 015 0v5" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>',
+  globe: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5" fill="none"/><ellipse cx="8" cy="8" rx="2.6" ry="6" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M2 8h12" stroke="currentColor" stroke-width="1.5"/></svg>',
+  lock: '<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>'
+};
+
+/* ---------------- data ---------------- */
+const TIME = [['Past hour', 1], ['Past 24 hours', 22], ['Past 7 days', 140]];
+const DEV = [['All NGFWs (32)', 1, 32], ['HQ cluster (4)', .35, 4], ['Branch offices (28)', .65, 28]];
+// [app, category, risk, GB, sessions, threats, files]  (from the original screenshot; facebook-chat sessions illustrative)
+const APPS = [
+  ['web-browsing', 'general-internet', 4, 908.4, 2.4e6, 0, 0], ['http-audio', 'media', 4, 888.3, 100.2e3, 0, 0],
+  ['http-video', 'media', 4, 701.7, 999.4e3, 0, 0], ['bittorrent', 'file-sharing', 5, 251.6, 877.6e3, 0, 0],
+  ['ms-ds-smbv2', 'business-systems', 3, 166, 10.1e6, 0, 0], ['facebook-chat', 'collaboration', 3, 131.9, 212e3, 0, 0],
+  ['ftp', 'file-sharing', 5, 94.9, 1.6e6, 858, 21.9e3], ['smtp', 'collaboration', 5, 89.9, 4.4e6, 0, 0],
+  ['ms-ds-smbv1', 'business-systems', 3, 48.8, 1.9e6, 0, 0], ['unknown-udp', 'unknown', 1, 46.2, 962.4e3, 0, 0]
+].map(([app, cat, risk, gb, ses, thr, files]) => ({ app, cat, risk, gb, ses, thr, files }));
+const APPINFO = {
+  'bittorrent': 'Peer-to-peer file sharing. Evasive, can tunnel other apps, often used to move pirated or malicious files.',
+  'ftp': 'Legacy file transfer with passwords in clear text. Transfers files, has known vulnerabilities.',
+  'smtp': 'Email delivery. Needed by mail servers, risky from regular workstations (spam bots, data leaks).',
+  'web-browsing': 'Plain HTTP browsing. High volume, usually expected traffic.',
+  'http-audio': 'Audio streaming over HTTP.', 'http-video': 'Video streaming over HTTP.',
+  'ms-ds-smbv2': 'Windows file sharing inside the network.', 'ms-ds-smbv1': 'Old Windows file sharing protocol. Exploited by WannaCry; should be retired.',
+  'facebook-chat': 'Social media messaging.', 'unknown-udp': 'UDP traffic the firewall could not identify.'
+};
+const USERS = [
+  { user: 'Unidentified', gb: 3500, thr: 108.2e3, apps: 46, bad: true },
+  { user: 'ab-1-0-112-73', gb: .101, thr: 0, apps: 20 }, { user: 'ab-1-0-4-187', gb: .009, thr: 0, apps: 7 },
+  { user: 'ab-172-15-19-75', gb: 22.5e-6, thr: 0, apps: 3 }
+];
+const RISK = { dns: 3, ssl: 4, msrpc: 3, 'unknown-tcp': 1, ftp: 5, quic: 2, tor: 4, teamviewer: 4, psiphon: 5 };
+const CAT = { dns: 'networking', ssl: 'networking', msrpc: 'business-systems', 'unknown-tcp': 'unknown', ftp: 'file-sharing', quic: 'general-internet', tor: 'networking', teamviewer: 'networking', psiphon: 'networking' };
+const THREATS = [
+  ['Suspicious DNS query (C2 domain)', 'spyware', 5, 'dns', 41.2e3, 'sinkhole'], ['SSL invalid certificate', 'vulnerability', 3, 'ssl', 24.6e3, 'alert'],
+  ['DNS tunneling', 'spyware', 4, 'dns', 17.1e3, 'alert'], ['MS-RPC endpoint scan', 'scan', 3, 'msrpc', 14.1e3, 'reset-both'],
+  ['TCP port sweep', 'scan', 2, 'unknown-tcp', 10.3e3, 'alert'], ['FTP brute-force login', 'brute-force', 4, 'ftp', 512, 'alert'],
+  ['Win32 trojan in FTP download', 'virus', 5, 'ftp', 214, 'alert'], ['FTP bounce scan', 'scan', 3, 'ftp', 132, 'alert']
+].map(([name, type, s, app, n, action]) => ({ name, type, s, app, n, action, risk: RISK[app], cat: CAT[app] }));
+const BLOCKED = [
+  ['quic', 'Application', 'Block-QUIC', 5.2e3, 'quic'], ['Suspicious DNS (sinkholed)', 'Threat', 'Anti-Spyware: default', 3.1e3, 'dns'],
+  ['tor', 'Application', 'Block-anonymizers', 1.4e3, 'tor'], ['MS-RPC scan (reset)', 'Threat', 'Vulnerability: strict', 1.2e3, 'msrpc'],
+  ['malware (URL category)', 'URL', 'URL Filtering: default', 1.1e3], ['teamviewer', 'Application', 'Block-remote-access', 900, 'teamviewer'],
+  ['phishing (URL category)', 'URL', 'URL Filtering: default', 700], ['psiphon', 'Application', 'Block-anonymizers', 600, 'psiphon']
+].map(([what, type, rule, n, app]) => ({ what, type, rule, n, app, risk: app ? RISK[app] : null, cat: app ? CAT[app] : null }));
+const TUNNELS = [['tlv-branch-01', 'IPSec', 42.1, 18.2e3, true], ['dc-backup', 'GRE', 3.2, 640, true], ['cloud-overlay', 'VXLAN', .8, 1.1e3, false]];
+const GATEWAYS = [['gw-tel-aviv', 'EMEA', 188, 18], ['gw-frankfurt', 'EMEA', 96, 31], ['gw-virginia', 'US-East', 84, 92], ['gw-singapore', 'APAC', 44, 140]];
+const SSL = [['Pinned-certificate apps', "Can't decrypt (technical)", 520], ['financial-services', 'Excluded by policy (privacy)', 410], ['Unsupported cipher', "Can't decrypt (technical)", 220], ['health-and-medicine', 'Excluded by policy (privacy)', 180]];
+
+const FILTERS = {
+  r4: ['Risk ≥ 4', r => r.risk == null || r.risk >= 4],
+  r5: ['Risk = 5', r => r.risk == null || r.risk === 5],
+  unid: ['User: Unidentified', r => r.user == null || r.user === 'Unidentified']
+};
+const getF = id => {
+  if (FILTERS[id]) return FILTERS[id];
+  const [k, v] = id.split(':');
+  if (k === 'cat') return ['Category: ' + v, r => r.cat === undefined || r.cat === v];
+  if (k === 'app') return ['App: ' + v, r => r.app === undefined || r.app === v];
+  return ['?', () => true];
+};
+
+/* ---------------- state ---------------- */
+const S = { view: 'after', tab: 'network', time: 0, dev: 0, filters: [], show: 'gb', sort: 'risk', rule: 'none', uid: 'none', ruleApps: [] };
+const k = () => TIME[S.time][1] * DEV[S.dev][1];
+const pass = r => S.filters.every(id => getF(id)[1](r));
+
+/* ---------------- toast ---------------- */
+let tt;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2800); }
+
+/* ---------------- navigation rail ---------------- */
+const NAV = [
+  ['Dashboard', '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>'],
+  ['ACC', '<circle cx="8" cy="8" r="6"/><path d="M8 2v6h6"/>'],
+  ['Monitor', '<path d="M1.5 9h3l2-5 3 9 2-4h3"/>'],
+  ['Policies', '<path d="M8 1.5l5.5 2v4c0 3.3-2.3 5.9-5.5 7-3.2-1.1-5.5-3.7-5.5-7v-4z"/>'],
+  ['Objects', '<path d="M8 1.5l6 3.2v6.6L8 14.5l-6-3.2V4.7zM2 4.7l6 3.2 6-3.2M8 7.9v6.6"/>'],
+  ['Network', '<circle cx="8" cy="8" r="6"/><ellipse cx="8" cy="8" rx="2.6" ry="6"/><path d="M2 8h12"/>'],
+  ['Device', '<rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.7h1M4.5 11.2h1"/>'],
+  ['Panorama', '<path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"/>']
+];
+const svgNav = p => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+$('#nav').innerHTML = NAV.map(([n, p]) => `<button class="${n === 'ACC' ? 'on' : ''}" data-act="nav" data-arg="${n}" aria-label="${n}" title="${n}" ${n === 'ACC' ? 'aria-current="page"' : ''}>${svgNav(p)}</button>`).join('');
+$('#flyout').insertAdjacentHTML('beforeend', NAV.map(([n, p]) => `<button class="${n === 'ACC' ? 'on' : ''}" data-act="nav" data-arg="${n}">${svgNav(p)}${n === 'ACC' ? 'Application Command Center' : n}</button>`).join(''));
+
+/* ---------------- risk gauge + trend (static) ---------------- */
+(function gauge() {
+  const g = $('#gauge'), cx = 84, cy = 90, R = 68, cols = ['#4cc38a', '#9ccf5a', '#f5c242', '#ff8a3d', '#ff4d6a'], V = 3.6;
+  const pt = (v, r) => { const a = Math.PI * (1 - v / 5); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+  let s = '<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>';
+  const [a0, b0] = pt(0, R), [a5, b5] = pt(5, R);
+  s += `<path d="M${a0} ${b0} A${R} ${R} 0 0 1 ${a5} ${b5}" stroke="rgba(255,255,255,.08)" stroke-width="12" fill="none"/>`;
+  for (let i = 0; i < 5 && i < V; i++) { const [x1, y1] = pt(i + .05, R), [x2, y2] = pt(Math.min(i + .95, V), R); s += `<path d="M${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2}" stroke="${cols[i]}" stroke-width="6" fill="none" stroke-linecap="round"/>`; }
+  for (let i = 0; i <= 50; i++) { const [x1, y1] = pt(i / 10, R - 14), [x2, y2] = pt(i / 10, R - (i % 10 ? 17 : 20)); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,${i % 10 ? .15 : .35})"/>`; }
+  const [bx, by] = pt(2.8, R + 9), [bx2, by2] = pt(2.8, R - 9);
+  s += `<line x1="${bx}" y1="${by}" x2="${bx2}" y2="${by2}" stroke="#93a3b4" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+  const [mx, my] = pt(V, R);
+  s += `<circle cx="${mx}" cy="${my}" r="9" fill="#ff8a3d" opacity=".6" filter="url(#gl)"/><circle cx="${mx}" cy="${my}" r="6" fill="#081325" stroke="#fff" stroke-width="2.5"/>`;
+  s += `<text x="${cx - R}" y="${cy + 15}" fill="#93a3b4" font-size="10" text-anchor="middle">0</text><text x="${cx + R}" y="${cy + 15}" fill="#93a3b4" font-size="10" text-anchor="middle">5</text>`;
+  g.innerHTML = s;
+  const v = [2.8, 2.7, 2.8, 2.9, 2.8, 2.7, 2.8, 2.9, 2.9, 2.8, 2.8, 2.9, 2.9, 3.0, 3.0, 3.1, 3.2, 3.2, 3.3, 3.4, 3.4, 3.5, 3.6, 3.6];
+  const W = 196, H = 62, lo = 2.4, hi = 3.8, y = x => H - 6 - (x - lo) / (hi - lo) * (H - 12), X = i => 2 + i * (W - 8) / (v.length - 1);
+  const line = v.map((x, i) => `${X(i)},${y(x)}`).join(' ');
+  $('#spark').innerHTML = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".3"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="${W}" y1="${y(2.8)}" y2="${y(2.8)}" stroke="#93a3b4" stroke-dasharray="3 3"/><polygon points="${X(0)},${H} ${line} ${X(v.length - 1)},${H}" fill="url(#sg)"/><polyline points="${line}" fill="none" stroke="#ff8a3d" stroke-width="2"/><circle cx="${X(v.length - 1)}" cy="${y(3.6)}" r="3.5" fill="#fff"/>`;
+  $('#drivers').innerHTML = [[1, 'Unidentified users', 'var(--c5)', 100, 52], [2, 'Risk-5 applications', 'var(--c4)', 60, 31], [3, 'Threats in ftp', 'var(--c3)', 33, 17]]
+    .map(([n, l, c, w, p]) => `<button data-act="driver" data-arg="${n}" title="Show finding ${n}"><span class="num">${n}</span><span>${l}</span><i style="background:${c};width:${w}%"></i><span class="pc">${p}%</span></button>`).join('');
+})();
+
+/* ---------------- header menus ---------------- */
+function renderMenus() {
+  $('#mTime').innerHTML = TIME.map(([l], i) => `<button role="menuitemradio" aria-checked="${i === S.time}" class="${i === S.time ? 'on' : ''}" data-act="time" data-arg="${i}">${l}</button>`).join('');
+  $('#mDev').innerHTML = DEV.map(([l], i) => `<button role="menuitemradio" aria-checked="${i === S.dev}" class="${i === S.dev ? 'on' : ''}" data-act="dev" data-arg="${i}">${l}</button>`).join('');
+  $('#mExp').innerHTML = `<button role="menuitem" data-act="toast" data-arg="PDF report generated for the current view (prototype)">PDF report</button><button role="menuitem" data-act="toast" data-arg="CSV of the current tab downloaded (prototype)">CSV of this tab</button>`;
+  const opts = [['r4'], ['r5'], ['cat:file-sharing'], ['unid'], ['app:ftp']].map(([id]) => id).filter(id => !S.filters.includes(id));
+  $('#mAdd').innerHTML = '<div class="lbl">Quick filters</div>' + (opts.length ? opts.map(id => `<button role="menuitem" data-act="addf" data-arg="${id}">${getF(id)[0]}</button>`).join('') : '<div class="lbl">All quick filters applied</div>');
+  $('#lTime').textContent = TIME[S.time][0];
+  $('#lDev').textContent = DEV[S.dev][0];
+  $('#scope').textContent = `Panorama · ${DEV[S.dev][2]} managed firewalls`;
+}
+
+/* ---------------- tabs ---------------- */
+const TABS = () => [
+  ['network', 'Network', fb(USERS.reduce((a, u) => a + u.gb, 0) * k()), 'var(--c1)'],
+  ['threats', 'Threats', fn(108.2e3 * k()), 'var(--c5)', '#ff8fa3'],
+  ['blocked', 'Blocked', fn(14.2e3 * k()), 'var(--c1)'],
+  ['tunnels', 'Tunnels', '3 · 1 uninspected', 'var(--c3)'],
+  ['gp', 'GlobalProtect', Math.round(412 * DEV[S.dev][1]) + ' users', 'var(--c1)'],
+  ['ssl', 'SSL', '62% decrypted', 'var(--c3)']
+];
+function renderTabs() {
+  $('#tabs').innerHTML = TABS().map(([id, n, v, c, vc]) => `<button class="tile" role="tab" id="tab-${id}" aria-selected="${S.tab === id}" tabindex="${S.tab === id ? 0 : -1}" data-act="tab" data-arg="${id}"><span class="ring" style="border-color:${c};border-right-color:transparent"></span><span><b>${n}</b><small${vc ? ` style="color:${vc}"` : ''}>${v}</small></span></button>`).join('');
+}
+
+/* ---------------- filters ---------------- */
+function renderChips() {
+  $('#chipList').innerHTML = S.filters.length
+    ? S.filters.map(id => `<span class="chip">${esc(getF(id)[0])}<button data-act="rmf" data-arg="${id}" aria-label="Remove filter ${esc(getF(id)[0])}">×</button></span>`).join('') + `<button class="addf" style="color:var(--mu);font-weight:500" data-act="clearf">Clear all</button>`
+    : '<span style="color:var(--mu);font-size:12px">None</span>';
+}
+
+/* ---------------- findings ---------------- */
+function renderFindings() {
+  const K = k(), act = (icon, label, a, arg = '', pin = '') => `<button class="go" data-act="${a}" data-arg="${arg}" ${pin}><i>${ICON[icon]}</i>${label}</button>`;
+  const sec = (label, a, arg = '') => `<button class="sec" data-act="${a}" data-arg="${arg}">${label}</button>`;
+  const head = (n, s) => `<div class="tp"><span class="num">${n}</span><span class="caps" style="color:${s === 5 ? '#ffb3c0' : s === 0 ? '#9ff0cb' : '#f5d98a'}">${s === 0 ? '<span style="color:var(--mint)">' + U1 + '</span>' : `<span style="color:${SEV[s][1]};display:inline-flex;width:12px">${SEV[s][2]}</span>`}${s === 0 ? 'In progress' : SEV[s][0]}</span></div>`;
+  let c1, c2;
+  if (S.uid === 'none') c1 = `<div class="card fc c" id="f1" data-pin="1">${head(1, 5)}<b class="t">Traffic with no user</b><div class="k">${fb(3500 * K)}<small style="color:#ffb3c0">${fn(108.2e3 * K)} threats</small></div><p>99% of traffic isn’t mapped to a person, so threats can’t be traced to anyone.</p><div class="act">${act('gear', 'Set up User-ID', 'uid')}${sec('View traffic', 'addf', 'unid')}</div></div>`;
+  else c1 = `<div class="card fc ok" id="f1" data-pin="1">${head(1, 0)}<b class="t">User-ID setup started</b><div class="k">2 zones<small style="color:#9ff0cb">${S.uidSrc}</small></div><p>Names will replace “Unidentified” as new logs arrive. Check this card again in 24 hours.</p><div class="act"><span class="st">✓ Pending commit</span>${sec('Undo', 'uidUndo')}</div></div>`;
+  if (S.rule === 'none') c2 = `<div class="card fc c" id="f2">${head(2, 5)}<b class="t">Risk-5 apps allowed</b><div class="k">${fb(436.4 * K)}<small style="color:#ffb3c0">3 apps</small></div><p>bittorrent · ftp · smtp. Current policy lets them through.</p><div class="act">${act('shield', 'Create blocking rule', 'rule', '', 'data-pin="7"')}${sec('Filter', 'addf', 'r5')}</div></div>`;
+  else if (S.rule === 'pending') c2 = `<div class="card fc h" id="f2">${head(2, 4).replace('High', 'Pending commit')}<b class="t">Rule added to candidate config</b><div class="k">${S.ruleApps.length} apps<small style="color:#f5d98a">not pushed yet</small></div><p>Nothing is blocked yet. Commit to push the rule to ${DEV[S.dev][2]} firewalls.</p><div class="act">${act('up', 'Commit and push', 'commit', '', 'data-pin="7"')}${sec('Edit rule', 'rule')}</div></div>`;
+  else c2 = `<div class="card fc ok" id="f2">${head(2, 0).replace('In progress', 'Resolved')}<b class="t">Risk-5 apps blocked</b><div class="k">${S.ruleApps.length} apps<small style="color:#9ff0cb">${S.ruleApps.join(' · ')}</small></div><p>Rule “${esc(S.ruleName)}” is live on ${DEV[S.dev][2]} firewalls. New sessions are denied.</p><div class="act"><span class="st" data-pin="7">✓ Pushed</span>${sec('View in Policies', 'toast', 'Policies is outside the scope of this prototype')}</div></div>`;
+  const c3 = `<div class="card fc h" id="f3">${head(3, 4)}<b class="t">Threats inside ftp</b><div class="k">${fn(858 * K)}<small style="color:#f5d98a">${fn(21.9e3 * K)} files</small></div><p>The only top-10 app with detected threats. Most were only logged, not blocked.</p><div class="act">${act('bolt', 'Investigate threats', 'investigate')}${sec('Details', 'appd', 'ftp')}</div></div>`;
+  $('#findings').innerHTML = c1 + c2 + c3;
+}
+
+/* ---------------- lower row per tab ---------------- */
+const card = (icon, bg, fg, title, sub, right, body) => `<div class="card"><div class="wh"><span class="ic" style="background:${bg};color:${fg}">${ICON[icon]}</span><span><b>${title}</b><small>${sub}</small></span>${right ? `<span class="r">${right}</span>` : ''}</div>${body}</div>`;
+const emptyRow = cols => `<tr><td colspan="${cols}" class="empty">No rows match these filters. <button class="addf" data-act="clearf">Clear filters</button></td></tr>`;
+const bars = (rows, color) => { const max = Math.max(...rows.map(r => r[1]), 1); return `<div class="bars">${rows.map(([l, v, txt, c]) => `<div><span>${l}</span><i style="width:${Math.max(2, v / max * 100)}%;background:${c || color}"></i><span>${txt}</span></div>`).join('')}</div>`; };
+const dd = (id, label, val) => `<span class="ddw"><button class="ghost" data-menu="${id}" aria-haspopup="true" aria-expanded="false"><em>${label}</em> ${val} <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></button><div class="menu" id="${id}" role="menu"></div></span>`;
+const SHOW = { gb: 'Bytes', ses: 'Sessions', thr: 'Threats' };
+
+function lowerNetwork() {
+  const K = k(), m = S.show;
+  let rows = APPS.filter(pass);
+  rows.sort((a, b) => S.sort === 'risk' ? (b.risk - a.risk) || (b[m] - a[m]) : (b[m] - a[m]));
+  const max = Math.max(...APPS.map(a => a[m]), 1);
+  const cell = (a, key, fmt) => `<td class="n ${key === 'thr' && a.thr ? 'hot' : ''}">${fmt(a[key] * K)}${key === m ? `<span class="bar" style="width:${Math.max(2, a[key] / max * 56)}px"></span>` : ''}</td>`;
+  const tbody = rows.length ? rows.map(a => `<tr data-act="appd" data-arg="${a.app}" tabindex="0"><td class="nm">${a.app}<span class="sub">${a.cat}</span></td><td>${sev(a.risk)}</td>${cell(a, 'gb', fb)}${cell(a, 'ses', fn)}${cell(a, 'thr', fn)}<td class="n">${fn(a.files * K)}</td></tr>`).join('') : emptyRow(6);
+  // treemap by category (from filtered apps)
+  const cats = {};
+  for (const a of rows) { const c = cats[a.cat] || (cats[a.cat] = { gb: 0, risk: 0, apps: [] }); c.gb += a.gb; c.risk = Math.max(c.risk, a.risk); c.apps.push(a.app); }
+  let list = Object.entries(cats).sort((a, b) => b[1].gb - a[1].gb);
+  if (list.length > 4) { const rest = list.slice(3).reduce((o, [n, c]) => ({ gb: o.gb + c.gb, risk: Math.max(o.risk, c.risk), apps: [...o.apps, n] }), { gb: 0, risk: 0, apps: [] }); list = [...list.slice(0, 3), ['other', rest]]; }
+  const tot = list.reduce((s, [, c]) => s + c.gb, 0) || 1;
+  const tint = { 5: ['rgba(255,77,106,.22)', 'rgba(255,77,106,.6)'], 4: ['rgba(255,138,61,.18)', 'rgba(255,138,61,.5)'], 3: ['rgba(245,194,66,.16)', 'rgba(245,194,66,.5)'], 2: ['rgba(76,195,138,.14)', 'rgba(76,195,138,.45)'], 1: ['rgba(76,195,138,.14)', 'rgba(76,195,138,.45)'] };
+  const catF = S.filters.find(f => f.startsWith('cat:'));
+  const tm = list.length ? `<div class="tm" style="grid-template-columns:${list.map(([, c]) => Math.max(c.gb, tot * .14).toFixed(0) + 'fr').join(' ')}">${list.map(([n, c]) => `<button style="background:${tint[c.risk][0]};border-color:${tint[c.risk][1]}" class="${catF && catF !== 'cat:' + n ? 'dim' : ''}" ${n === 'other' ? 'data-act="toast" data-arg="Other: ' + c.apps.join(', ') + '"' : `data-act="addf" data-arg="cat:${n}"`} title="${n === 'other' ? c.apps.join(', ') : 'Filter by ' + n}"><span>${n}</span><small>${fb(c.gb * K)} · ${n === 'other' ? c.apps.length + ' categories' : c.apps.slice(0, 2).join(', ')}</small></button>`).join('')}</div>` : '';
+  const left = card('apps', '#203a5c', '#9cc8ff', 'Application usage', S.sort === 'risk' ? 'Sorted by risk, then ' + SHOW[m].toLowerCase() : 'Sorted by ' + SHOW[m].toLowerCase(),
+    `<span data-pin="3" style="display:flex;gap:10px">${dd('mShow', 'Show', SHOW[m])}${dd('mSort', 'Sort', S.sort === 'risk' ? 'Risk' : 'Volume')}</span>`,
+    `<div data-pin="4">${tm}<div class="lgd" style="margin-top:6px"><span>Size = volume · color = highest risk in category · click to filter</span><span><i style="background:var(--c5)"></i>5</span><span><i style="background:var(--c4)"></i>4</span><span><i style="background:var(--c3)"></i>3</span><span><i style="background:var(--c1)"></i>1–2</span></div></div>
+     <table class="t" data-pin="5"><thead><tr><th>Application</th><th>Risk</th><th class="n">Bytes</th><th class="n">Sessions</th><th class="n">Threats</th><th class="n">Files</th></tr></thead><tbody>${tbody}</tbody></table>
+     <div class="foot"><span>${rows.length} of ${APPS.length} top applications · 46 in total</span><button data-act="toast" data-arg="Full application list is outside the scope of this prototype">All applications ›</button></div>`);
+  const users = USERS.filter(pass), umax = USERS[0].gb;
+  const ub = users.map(u => `<tr class="${u.bad ? 'bad' : ''}" ${u.bad ? 'data-pin="6"' : ''} data-act="${u.bad ? 'uid' : 'toast'}" data-arg="${u.bad ? '' : 'User details are outside the scope of this prototype'}" tabindex="0"><td>${u.bad ? `<b style="color:#ff8fa3">Unidentified</b><span class="sub" style="color:#d6a3ad">IP addresses not mapped to a person</span>` : `<span class="nm">${u.user}</span>`}</td><td class="n">${fb(u.gb * K)}<span class="bar" style="width:${Math.max(1, u.gb / umax * 56)}px"></span></td><td class="n ${u.thr ? 'hot' : ''}">${fn(u.thr * K)}</td><td class="n">${u.apps}</td></tr>`).join('') || emptyRow(4);
+  const right = card('user', '#5a1f33', '#ff9db0', 'User activity', 'Who generates the traffic', '',
+    `<table class="t"><thead><tr><th>User</th><th class="n">Bytes</th><th class="n">Threats</th><th class="n">Apps</th></tr></thead><tbody>${ub}</tbody></table>
+     <div class="note">${S.uid === 'none' ? 'Until User-ID is set up, per-person investigation covers only 1% of traffic.' : 'User-ID setup is pending commit. Names will appear as new logs arrive.'}</div>
+     <div class="foot"><span>Next: Source IP · Destination IP</span><button data-act="toast" data-arg="Full user list is outside the scope of this prototype">All users ›</button></div>`);
+  return left + right;
+}
+function lowerThreats() {
+  const K = k(), rows = THREATS.filter(pass).sort((a, b) => b.n - a.n);
+  const pill = a => a === 'alert' ? `<span class="pillst" style="color:#f5d98a;border-color:rgba(245,194,66,.5)">alert · allowed</span>` : `<span class="pillst" style="color:#9ff0cb;border-color:rgba(62,230,160,.5)">${a} · blocked</span>`;
+  const body = rows.length ? rows.map(t => `<tr data-act="thrd" data-arg="${THREATS.indexOf(t)}" tabindex="0"><td class="nm">${t.name}<span class="sub">${t.type}</span></td><td>${sevWord(t.s)}</td><td>${t.app}</td><td class="n">${fn(t.n * K)}</td><td>${pill(t.action)}</td></tr>`).join('') : emptyRow(5);
+  const by = {}; rows.forEach(t => by[t.app] = (by[t.app] || 0) + t.n);
+  const alerted = rows.filter(t => t.action === 'alert').reduce((s, t) => s + t.n, 0), all = rows.reduce((s, t) => s + t.n, 0) || 1;
+  return card('bug', '#5a1f33', '#ff9db0', 'Threat activity', 'Top threats by count', '', `<table class="t"><thead><tr><th>Threat</th><th>Severity</th><th>Application</th><th class="n">Count</th><th>Action</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('apps', '#203a5c', '#9cc8ff', 'Threats by application', 'Where threats travel', '', `${bars(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([a, n]) => [a, n, fn(n * K), RISK[a] >= 5 ? 'var(--c5)' : RISK[a] >= 4 ? 'var(--c4)' : 'var(--c3)']))}
+      <div class="note">${Math.round(alerted / all * 100)}% of these threats were only <b>alerted</b>: logged, but the traffic went through. Stricter Security profiles would block them.</div>
+      <div class="foot"><span>Profiles: Anti-Spyware, Vulnerability, Antivirus</span><button data-act="toast" data-arg="Security profiles are outside the scope of this prototype">Review profiles ›</button></div>`);
+}
+function lowerBlocked() {
+  const K = k(), rows = BLOCKED.filter(pass);
+  const body = rows.length ? rows.map(b => `<tr data-act="toast" data-arg="Log drill-down is outside the scope of this prototype" tabindex="0"><td class="nm">${b.what}</td><td>${b.type}</td><td>${b.rule}</td><td class="n">${fn(b.n * K)}</td></tr>`).join('') : emptyRow(4);
+  const t = {}; rows.forEach(b => t[b.type] = (t[b.type] || 0) + b.n);
+  return card('block', '#1d4a3a', '#7ff0be', 'Blocked activity', 'What the firewall stopped', '', `<table class="t"><thead><tr><th>Blocked</th><th>Type</th><th>Rule or profile</th><th class="n">Count</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('shield', '#203a5c', '#9cc8ff', 'Blocked by type', 'Applications, threats, URLs', '', `${bars(Object.entries(t).map(([l, n]) => [l, n, fn(n * K)]), 'var(--mint)')}<div class="note" style="border-color:rgba(62,230,160,.4);background:rgba(20,80,55,.25);color:#bdf3da">Blocked is good news: policy worked. Use this tab to check nothing business-critical is blocked by mistake.</div>`);
+}
+function lowerTunnels() {
+  const K = k();
+  const body = TUNNELS.map(([n, t, gb, s, on]) => `<tr tabindex="0" data-act="toast" data-arg="Tunnel details are outside the scope of this prototype"><td class="nm">${n}</td><td>${t}</td><td class="n">${fb(gb * K)}</td><td class="n">${fn(s * K)}</td><td>${on ? '<span class="pillst" style="color:#9ff0cb;border-color:rgba(62,230,160,.5)">Inspected</span>' : '<span class="pillst" style="color:#f5d98a;border-color:rgba(245,194,66,.5)">Not inspected</span>'}</td></tr>`).join('');
+  return card('tunnel', '#203a5c', '#9cc8ff', 'Tunnel activity', 'IPSec, GRE and VXLAN tunnels through the firewall', '', `<table class="t"><thead><tr><th>Tunnel</th><th>Type</th><th class="n">Bytes</th><th class="n">Sessions</th><th>Content inspection</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('shield', '#5a4416', '#f5d98a', 'Tunnel inspection', '2 of 3 tunnels inspected', '', `${bars([['Inspected', 2, '2'], ['Not inspected', 1, '1', 'var(--c3)']], 'var(--mint)')}<div class="note">Traffic inside an uninspected tunnel is invisible to threat prevention.</div><div class="act" style="margin-top:0"><button class="go" data-act="toast" data-arg="Inspection policy for cloud-overlay added to candidate config (prototype)"><i>${ICON.shield}</i>Enable inspection for cloud-overlay</button></div>`);
+}
+function lowerGP() {
+  const d = DEV[S.dev][1];
+  const body = GATEWAYS.map(([g, r, u, l]) => `<tr tabindex="0" data-act="toast" data-arg="Gateway details are outside the scope of this prototype"><td class="nm">${g}</td><td>${r}</td><td class="n">${Math.round(u * d)}</td><td class="n" style="${l > 100 ? 'color:#f5d98a;font-weight:700' : ''}">${l} ms</td></tr>`).join('');
+  return card('globe', '#203a5c', '#9cc8ff', 'GlobalProtect gateways', 'Remote users by gateway', '', `<table class="t"><thead><tr><th>Gateway</th><th>Region</th><th class="n">Users</th><th class="n">Avg latency</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('user', '#1d4a3a', '#7ff0be', 'Connection method', 'How remote users connect', '', `${bars([['Always-on', 318 * d, String(Math.round(318 * d))], ['On-demand', 94 * d, String(Math.round(94 * d))]], 'var(--blue)')}<div class="note" style="border-color:rgba(62,230,160,.4);background:rgba(20,80,55,.25);color:#bdf3da">Remote users are identified: User-ID works for GlobalProtect. The gap in finding 1 is the office network.</div>`);
+}
+function lowerSSL() {
+  const K = k();
+  const body = SSL.map(([d, r, gb]) => `<tr tabindex="0" data-act="toast" data-arg="Decryption policy is outside the scope of this prototype"><td class="nm">${d}</td><td>${r}</td><td class="n">${fb(gb * K)}</td></tr>`).join('');
+  return card('lock', '#5a4416', '#f5d98a', 'Traffic not decrypted', 'Encrypted traffic the firewall can’t look inside', '', `<table class="t"><thead><tr><th>Destination</th><th>Reason</th><th class="n">Bytes</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('lock', '#203a5c', '#9cc8ff', 'Decryption coverage', 'Share of SSL/TLS traffic', '', `${bars([['Decrypted', 62, '62%', 'var(--mint)'], ["Can't decrypt", 23, '23%', 'var(--c3)'], ['Excluded by policy', 15, '15%', '#5d7a99']])}<div class="note">Threats can hide in the 38% the firewall can’t see inside. Privacy exclusions are expected; technical failures are worth fixing.</div>`);
+}
+const LOWER = { network: lowerNetwork, threats: lowerThreats, blocked: lowerBlocked, tunnels: lowerTunnels, gp: lowerGP, ssl: lowerSSL };
+
+function renderLower() {
+  $('#lower').innerHTML = LOWER[S.tab]();
+  if ($('#mShow')) {
+    $('#mShow').innerHTML = Object.entries(SHOW).map(([kk, l]) => `<button role="menuitemradio" aria-checked="${S.show === kk}" class="${S.show === kk ? 'on' : ''}" data-act="show" data-arg="${kk}">${l}</button>`).join('');
+    $('#mSort').innerHTML = [['risk', 'Risk, then volume'], ['volume', 'Volume']].map(([kk, l]) => `<button role="menuitemradio" aria-checked="${S.sort === kk}" class="${S.sort === kk ? 'on' : ''}" data-act="sort" data-arg="${kk}">${l}</button>`).join('');
+  }
+}
+
+function render() { renderMenus(); renderTabs(); renderChips(); renderFindings(); renderLower(); placePins(); }
+
+/* ---------------- drawer ---------------- */
+let lastFocus;
+function openDrawer(title, body, foot) {
+  lastFocus = document.activeElement;
+  $('#dTitle').textContent = title; $('#dBody').innerHTML = body; $('#dFoot').innerHTML = foot;
+  $('#drawer').classList.add('open'); $('#scrim').classList.add('open');
+  setTimeout(() => ($('#dBody input, #dBody select, #dBody button') || $('#dClose')).focus(), 50);
+}
+function closeDrawer() { $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); lastFocus && lastFocus.focus && lastFocus.focus(); }
+function ruleDrawer(apps) {
+  if (apps) S.ruleApps = apps;
+  const chips = S.ruleApps.map(a => `<span class="chip">${a}<button data-act="rmRuleApp" data-arg="${a}" aria-label="Remove ${a}">×</button></span>`).join('') || '<span style="color:var(--mu)">No applications</span>';
+  openDrawer('Create security rule', `
+    <p style="margin:0;color:#c3cdd8">Prefilled from the finding. The rule goes to the <b>candidate config</b>: nothing changes on the firewalls until you commit.</p>
+    <div class="fld"><label for="rName">Rule name</label><input id="rName" value="${esc(S.ruleName || 'Block risk-5 apps')}"></div>
+    <div class="fld"><label>Applications</label><div class="chips" id="rApps">${chips}</div></div>
+    <div class="fld"><label for="rZone">Source zone</label><select id="rZone"><option>Trust (office network)</option><option>Any</option><option>Guest</option></select></div>
+    <div class="fld"><label for="rAct">Action</label><select id="rAct"><option>Deny</option><option>Drop</option><option>Reset both</option></select></div>
+    <div class="fld"><label for="rDg">Device group</label><select id="rDg"><option>Shared · all ${DEV[S.dev][2]} firewalls</option><option>HQ cluster</option><option>Branch offices</option></select></div>
+    <div class="fld"><label for="rPos">Position</label><select id="rPos"><option>Top of pre-rules</option><option>Bottom of pre-rules</option></select></div>
+    ${S.ruleApps.includes('smtp') ? '<div class="note">smtp is used by mail servers. Consider an exception for the mail server address so outgoing email keeps working.</div>' : ''}`,
+    `<button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="addRule" ${S.ruleApps.length ? '' : 'disabled style="opacity:.5"'}>Add to candidate config</button>`);
+}
+function uidDrawer() {
+  openDrawer('Set up User-ID', `
+    <p style="margin:0;color:#c3cdd8"><b style="color:#fff">What it does:</b> User-ID links IP addresses to people. Traffic and threats then show a name, like “j.smith”, instead of “Unidentified”.</p>
+    <ol class="steps"><li><span>Pick where user identities come from.</span></li><li><span>Turn on User-ID in the zones where people work.</span></li><li><span>Commit and push to the firewalls.</span></li></ol>
+    <div class="fld"><label>1 · Identity source</label><div class="radio">
+      <label><input type="radio" name="src" value="Cloud Identity Engine" checked><span><b style="color:#fff">Cloud Identity Engine</b><br><small style="color:var(--mu)">Recommended. Azure AD, Okta, Google. No agent to install.</small></span></label>
+      <label><input type="radio" name="src" value="Active Directory"><span><b style="color:#fff">Active Directory</b><br><small style="color:var(--mu)">On-premises, reads Windows logon events.</small></span></label></div></div>
+    <div class="fld"><label>2 · Zones</label><div class="radio">
+      <label><input type="checkbox" checked> Trust (office network)</label><label><input type="checkbox" checked> Guest Wi-Fi</label><label><input type="checkbox"> DMZ (servers)</label></div></div>`,
+    `<button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="startUid">Add to candidate config</button>`);
+}
+function appDrawer(name) {
+  const a = APPS.find(x => x.app === name); if (!a) return;
+  const K = k();
+  openDrawer(name, `<div>${sev(a.risk)}</div><p style="margin:0;color:#c3cdd8">${APPINFO[name] || ''}</p>
+    <dl class="kv"><dt>Category</dt><dd>${a.cat}</dd><dt>Bytes</dt><dd>${fb(a.gb * K)}</dd><dt>Sessions</dt><dd>${fn(a.ses * K)}</dd><dt>Threats</dt><dd class="${a.thr ? 'hot' : ''}">${fn(a.thr * K)}</dd><dt>Files transferred</dt><dd>${fn(a.files * K)}</dd><dt>Top user</dt><dd>Unidentified (99%)</dd><dt>Allowed by</dt><dd>Rule “Allow-Internet” (pre-rules)</dd></dl>`,
+    `<button class="btn" data-act="addf" data-arg="app:${name}">Filter by this app</button>${a.risk >= 4 ? `<button class="btn p" data-act="ruleFor" data-arg="${name}">Create blocking rule</button>` : ''}`);
+}
+function threatDrawer(i) {
+  const t = THREATS[i], K = k();
+  openDrawer(t.name, `<div>${sevWord(t.s)}</div><dl class="kv"><dt>Type</dt><dd>${t.type}</dd><dt>Application</dt><dd>${t.app}</dd><dt>Count</dt><dd>${fn(t.n * K)}</dd><dt>Action taken</dt><dd>${t.action === 'alert' ? 'Alert: logged, traffic allowed' : t.action + ': blocked'}</dd><dt>Source user</dt><dd>Unidentified</dd></dl>
+    ${t.action === 'alert' ? '<div class="note">The firewall saw this threat and let it through. Switch the matching Security profile action to “reset-both” or “drop”.</div>' : ''}`,
+    `<button class="btn" data-act="addf" data-arg="app:${t.app}">Filter by ${t.app}</button>${t.action === 'alert' ? `<button class="btn p" data-act="toast" data-arg="Profile change added to candidate config (prototype)">Block this threat</button>` : ''}`);
+}
+
+/* ---------------- explanation + pins ---------------- */
+const ANCHOR = { 3: 'l', 6: 'l', 7: 'l', 8: 'l' };
+function placePins() {
+  const layer = $('#pinsAfter'); layer.innerHTML = '';
+  if (!document.body.classList.contains('explain') || S.view !== 'after') return;
+  const app = $('#app').getBoundingClientRect();
+  for (let n = 1; n <= 8; n++) {
+    const el = $(`#vAfter [data-pin="${n}"]`); if (!el) continue;
+    const r = el.getBoundingClientRect(); if (!r.width) continue;
+    const x = r.left - app.left + (ANCHOR[n] ? -16 : 4), y = r.top - app.top + (ANCHOR[n] ? r.height / 2 : 4);
+    layer.insertAdjacentHTML('beforeend', `<button class="pin${n === activePin ? ' active' : ''}" data-act="pin" data-arg="${n}" style="left:${x}px;top:${y}px" aria-label="Explanation ${n}">${n}</button>`);
+  }
+}
+let activePin = 0;
+function setExplain(on) {
+  document.body.classList.toggle('explain', on);
+  $('#bExplain').setAttribute('aria-pressed', on);
+  panel(on);
+  if (!on) { activePin = 0; $$('.xi.hl').forEach(e => e.classList.remove('hl')); }
+  placePins(); markPins();
+}
+function panel(open) { $('#xpanel').classList.toggle('open', open); $('#xtab').classList.toggle('hidden', open); document.body.classList.toggle('xopen', open); setTimeout(placePins, 260); }
+function markPins() { $$('.pin').forEach(p => p.classList.toggle('active', +(p.dataset.pin || p.dataset.arg) === activePin)); }
+function focusPin(n) {
+  if (!document.body.classList.contains('explain')) setExplain(true);
+  panel(true);
+  if (S.view === 'after' && n >= 3 && n <= 6 && S.tab !== 'network') { S.tab = 'network'; render(); }
+  activePin = n;
+  $$('.xi').forEach(e => e.classList.toggle('hl', e.id === 'x' + n));
+  $('#x' + n).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  markPins();
+  const target = S.view === 'after' ? $(`#vAfter [data-pin="${n}"]`) : $(`#shot [data-pin="${n}"]`);
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+}
+
+/* ---------------- view switch ---------------- */
+function setView(v) {
+  S.view = v;
+  $('#vBefore').hidden = v !== 'before'; $('#vAfter').hidden = v !== 'after';
+  $('#bBefore').setAttribute('aria-pressed', v === 'before'); $('#bAfter').setAttribute('aria-pressed', v === 'after');
+  closeMenus(); closeDrawer(); $('#flyout').classList.remove('open');
+  $('#stage').scrollTop = 0; placePins(); markPins();
+}
+
+/* ---------------- menus ---------------- */
+function closeMenus(except) { $$('.menu.open').forEach(m => { if (m !== except) { m.classList.remove('open'); const b = $(`[data-menu="${m.id}"]`); b && b.setAttribute('aria-expanded', 'false'); } }); }
+
+/* ---------------- actions ---------------- */
+const A = {
+  nav: n => { $('#flyout').classList.remove('open'); $('#bExpand').setAttribute('aria-expanded', 'false'); if (n !== 'ACC') toast(`${n} is outside the scope of this prototype`); },
+  tab: id => { S.tab = id; render(); $('#tab-' + id).focus(); },
+  time: i => { S.time = +i; render(); toast('Time range: ' + TIME[S.time][0]); },
+  dev: i => { S.dev = +i; render(); toast('Scope: ' + DEV[S.dev][0]); },
+  toast: m => toast(m),
+  addf: id => { if (!S.filters.includes(id)) { if (id.startsWith('cat:')) S.filters = S.filters.filter(f => !f.startsWith('cat:')); S.filters.push(id); } closeDrawer(); render(); },
+  rmf: id => { S.filters = S.filters.filter(f => f !== id); render(); },
+  clearf: () => { S.filters = []; render(); },
+  show: m => { S.show = m; render(); },
+  sort: m => { S.sort = m; render(); },
+  driver: n => { const c = $('#f' + n); c.classList.add('flash'); c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); setTimeout(() => c.classList.remove('flash'), 900); },
+  uid: () => uidDrawer(),
+  startUid: () => { S.uidSrc = ($('input[name=src]:checked') || {}).value || 'Cloud Identity Engine'; S.uid = 'started'; closeDrawer(); render(); toast('User-ID added to candidate config · ' + S.uidSrc); },
+  uidUndo: () => { S.uid = 'none'; render(); toast('User-ID change removed from candidate config'); },
+  rule: () => ruleDrawer(S.rule === 'none' ? ['bittorrent', 'ftp', 'smtp'] : null),
+  ruleFor: app => ruleDrawer([app]),
+  rmRuleApp: a => { S.ruleName = $('#rName').value; S.ruleApps = S.ruleApps.filter(x => x !== a); ruleDrawer(); },
+  addRule: () => { S.ruleName = $('#rName').value || 'Block risk-5 apps'; S.rule = 'pending'; closeDrawer(); render(); toast(`Rule “${S.ruleName}” added to candidate config · commit to push to ${DEV[S.dev][2]} firewalls`); },
+  commit: () => { S.rule = 'committed'; render(); toast(`Committed and pushed to ${DEV[S.dev][2]} firewalls`); },
+  investigate: () => { S.tab = 'threats'; if (!S.filters.includes('app:ftp')) S.filters.push('app:ftp'); render(); toast('Threats tab · filtered to ftp'); },
+  appd: name => appDrawer(name),
+  thrd: i => threatDrawer(+i),
+  close: () => closeDrawer(),
+  pin: n => focusPin(+n)
+};
+
+document.addEventListener('click', e => {
+  const mb = e.target.closest('[data-menu]');
+  if (mb) { const m = $('#' + mb.dataset.menu); const open = !m.classList.contains('open'); closeMenus(m); m.classList.toggle('open', open); mb.setAttribute('aria-expanded', open); if (open) { const f = m.querySelector('button'); f && f.focus(); } return; }
+  const a = e.target.closest('[data-act]');
+  if (!e.target.closest('.menu')) closeMenus();
+  if (!e.target.closest('#flyout, #bExpand')) { $('#flyout').classList.remove('open'); $('#bExpand').setAttribute('aria-expanded', 'false'); }
+  if (a && A[a.dataset.act]) { closeMenus(); A[a.dataset.act](a.dataset.arg); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if ($('.menu.open')) return closeMenus();
+    if ($('#drawer').classList.contains('open')) return closeDrawer();
+    if ($('#xpanel').classList.contains('open')) panel(false);
+    return;
+  }
+  const row = e.target.closest('tr[data-act]');
+  if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
+  const tab = e.target.closest('[role=tab]');
+  if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    const ids = TABS().map(t => t[0]), i = ids.indexOf(S.tab);
+    A.tab(ids[(i + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length]);
+  }
+});
+$('#bBefore').onclick = () => setView('before');
+$('#bAfter').onclick = () => setView('after');
+$('#bExplain').onclick = () => setExplain(!document.body.classList.contains('explain'));
+$('#xClose').onclick = () => panel(false);
+$('#xtab').onclick = () => panel(true);
+$('#bExpand').onclick = e => { e.stopPropagation(); const o = $('#flyout').classList.toggle('open'); $('#bExpand').setAttribute('aria-expanded', o); };
+$('#dClose').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
+$$('#shot .pin').forEach(p => p.addEventListener('click', () => focusPin(+p.dataset.pin)));
+$$('.xi').forEach(x => x.addEventListener('click', () => focusPin(+x.id.slice(1))));
+new ResizeObserver(() => placePins()).observe($('#app'));
+window.addEventListener('resize', placePins);
+document.fonts && document.fonts.ready.then(placePins);
+
+// deep links: ?view=before, ?explain=1
+const q = new URLSearchParams(location.search);
+render();
+if (q.get('view') === 'before') setView('before');
+if (q.get('explain')) setExplain(true);
+})();
