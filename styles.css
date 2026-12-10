@@ -347,3 +347,13 @@ body.intro .bv span,body.intro .ab{opacity:0;animation:fadein .4s 2.5s forwards}
 .sw input:checked+i{background:var(--mint)}.sw input:checked+i::after{transform:translateX(18px)}
 .sw input:focus-visible+i{outline:2px solid var(--blue);outline-offset:2px}
 .drawer .dh .x{font-size:30px;font-weight:300;color:#dfe6ee}
+/* risk card: calmer layout */
+.qbtn{margin-left:auto;width:24px;height:24px;border-radius:50%;border:1px solid var(--bd2);color:#c9d3de;font-weight:700;font-size:13px;display:grid;place-items:center}
+.qbtn:hover{background:rgba(255,255,255,.08);color:#fff}
+.bv b{font-weight:800}
+.ab{height:22px}.ab .ul{top:0;font-size:11px}
+.bands{margin-top:10px}.bands span{font-size:10.5px}
+.rr2{grid-template-columns:minmax(0,1fr) 140px;gap:14px;padding-top:10px}
+.rr2 .spk svg{height:58px}.rr2 .spk small{font-size:11.5px;margin-top:4px}
+.rr2 .drv button{grid-template-columns:20px minmax(0,1fr) 36px;gap:8px}
+.rr2{grid-template-columns:minmax(0,1fr) 158px}
