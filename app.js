@@ -131,6 +131,14 @@ const svgNav = p => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" 
 $('#nav').innerHTML = NAV.map(([n, p]) => `<button class="${n === 'ACC' ? 'on' : ''}" data-act="nav" data-arg="${n}" aria-label="${n}" title="${n}" ${n === 'ACC' ? 'aria-current="page"' : ''}>${svgNav(p)}</button>`).join('');
 $('#flyout').insertAdjacentHTML('beforeend', NAV.map(([n, p]) => `<button class="${n === 'ACC' ? 'on' : ''}" data-act="nav" data-arg="${n}">${svgNav(p)}${n === 'ACC' ? 'Application Command Center' : n}</button>`).join(''));
 
+/* risk model: index = 0.40·App + 0.35·Threats + 0.25·Blind spots.
+   share of rise = weight × shift / total rise (0.25·1.7 + 0.40·0.6 + 0.35·0.4 = 0.805) */
+const FACTORS = [
+  [1, 'No user', 'Blind spots', 25, '4.0', '1.7', 53],
+  [2, 'Risk-5 apps', 'App risk', 40, '3.6', '0.6', 30],
+  [3, 'ftp threats', 'Threats', 35, '3.3', '0.4', 17]
+];
+const BANDS = [['Low', 0, 1], ['Guarded', 1, 2], ['Moderate', 2, 3], ['Elevated', 3, 4], ['Critical', 4, 5]];
 /* ---------------- risk gauge + trend (static) ---------------- */
 (function riskScale() {
   const V = 3.6, U = 2.8, pc = x => (x / 5 * 100) + '%';
@@ -143,13 +151,14 @@ $('#flyout').insertAdjacentHTML('beforeend', NAV.map(([n, p]) => `<button class=
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still) draw(V); else { const DELAY = 1000, D = 1600; let t0; const step = t => { t0 = t0 || t; const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); draw(V * e); if (p < 1) requestAnimationFrame(step); }; draw(0); setTimeout(() => requestAnimationFrame(step), DELAY); }
   const v = [2.8, 2.7, 2.8, 2.9, 2.8, 2.7, 2.8, 2.9, 2.9, 2.8, 2.8, 2.9, 2.9, 3.0, 3.0, 3.1, 3.2, 3.2, 3.3, 3.4, 3.4, 3.5, 3.6, 3.6];
+  const u = [2.7, 2.6, 2.6, 2.6, 2.6, 2.7, 2.7, 2.8, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 2.8, 2.8, 2.8, 2.8, 2.8, 2.8];
   const W = 196, H = 62, lo = 2.4, hi = 3.8, y = x => H - 6 - (x - lo) / (hi - lo) * (H - 12), X = i => 2 + i * (W - 8) / (v.length - 1);
   const line = v.map((x, i) => `${X(i)},${y(x)}`).join(' ');
-  $('#spark').innerHTML = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".3"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="${W}" y1="${y(2.8)}" y2="${y(2.8)}" stroke="#93a3b4" stroke-dasharray="3 3"/><polygon id="spArea" points="${X(0)},${H} ${line} ${X(v.length - 1)},${H}" fill="url(#sg)"/><polyline id="spLine" points="${line}" fill="none" stroke="#ff8a3d" stroke-width="2"/><circle id="spDot" cx="${X(v.length - 1)}" cy="${y(3.6)}" r="3.5" fill="#fff"/>`;
+  $('#spark').innerHTML = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".3"/><stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/></linearGradient></defs><polyline points="${u.map((x, i) => `${X(i)},${y(x)}`).join(' ')}" fill="none" stroke="#93a3b4" stroke-dasharray="3 3"/><polygon id="spArea" points="${X(0)},${H} ${line} ${X(v.length - 1)},${H}" fill="url(#sg)"/><polyline id="spLine" points="${line}" fill="none" stroke="#ff8a3d" stroke-width="2"/><circle id="spDot" cx="${X(v.length - 1)}" cy="${y(3.6)}" r="3.5" fill="#fff"/>`;
   const sl = $('#spLine'); sl.style.setProperty('--len', Math.ceil(sl.getTotalLength()) + 1);
   if (!still) { document.body.classList.add('intro'); setTimeout(() => document.body.classList.remove('intro'), 9000); }
-  $('#drivers').innerHTML = [[1, 'No user', 'var(--c5)', 100, 52], [2, 'Risk-5 apps', 'var(--c4)', 60, 31], [3, 'ftp threats', 'var(--c3)', 33, 17]]
-    .map(([n, l, c, w, p]) => `<button data-act="driver" data-arg="${n}" title="Show finding ${n}"><span class="num">${n}</span><span>${l}</span><i style="background:${c};width:${w}%"></i><span class="pc">${p}%</span></button>`).join('');
+  $('#drivers').innerHTML = '<span class="drvh">What drove the +0.8</span>' + FACTORS
+    .map(([n, l, f, w, now, d, p]) => `<button data-act="driver" data-arg="${n}" title="Show finding ${n}"><span class="num">${n}</span><span class="dl">${l}</span><span class="pc">${p}%</span><small class="fv">${f} ${now} (+${d})</small></button>`).join('');
 })();
 
 /* ---------------- header menus ---------------- */
@@ -166,15 +175,15 @@ function renderMenus() {
 
 /* ---------------- tabs ---------------- */
 const TABS = () => [
-  ['network', 'Network', fb(USERS.reduce((a, u) => a + u.gb, 0) * k()), '#5d7a99'],
-  ['threats', 'Threats', fn(108.2e3 * k()), 'var(--c5)', '#ff8fa3'],
-  ['blocked', 'Blocked', fn(14.2e3 * k()), '#5d7a99'],
-  ['tunnels', 'Tunnels', '3 · 1 uninspected', 'var(--c3)'],
-  ['gp', 'GlobalProtect', (n => n + (n === 1 ? ' user' : ' users'))(Math.max(1, Math.round(412 * DEV[S.dev][1]))), '#5d7a99'],
-  ['ssl', 'SSL', '62% decrypted', 'var(--c3)']
+  ['network', 'Network', 'globe', fb(USERS.reduce((a, u) => a + u.gb, 0) * k()), '#5d7a99'],
+  ['threats', 'Threats', 'bug', fn(108.2e3 * k()), 'var(--c5)', '#ff8fa3'],
+  ['blocked', 'Blocked', 'block', fn(14.2e3 * k()), '#5d7a99'],
+  ['tunnels', 'Tunnels', 'tunnel', '3 · 1 uninspected', 'var(--c3)'],
+  ['gp', 'GlobalProtect', 'user', (n => n + (n === 1 ? ' user' : ' users'))(Math.max(1, Math.round(412 * DEV[S.dev][1]))), '#5d7a99'],
+  ['ssl', 'SSL', 'lock', '62% decrypted', 'var(--c3)']
 ];
 function renderTabs() {
-  $('#tabs').innerHTML = TABS().map(([id, n, v, c, vc]) => `<button class="tile" role="tab" id="tab-${id}" aria-selected="${S.tab === id}" tabindex="${S.tab === id ? 0 : -1}" data-act="tab" data-arg="${id}"><span class="ring" style="border-color:${c};border-right-color:transparent"></span><span><b>${n}</b><small${vc ? ` style="color:${vc}"` : ''}>${v}</small></span></button>`).join('');
+  $('#tabs').innerHTML = TABS().map(([id, n, ic, v, c, vc]) => `<button class="tile" role="tab" id="tab-${id}" aria-selected="${S.tab === id}" tabindex="${S.tab === id ? 0 : -1}" data-act="tab" data-arg="${id}"><span class="ti" style="color:${c}">${ICON[ic]}</span><span><b>${n}</b><small${vc ? ` style="color:${vc}"` : ''}>${v}</small></span></button>`).join('');
 }
 
 /* ---------------- filters ---------------- */
@@ -225,10 +234,10 @@ function lowerNetwork() {
   const left = card('apps', '#203a5c', '#9cc8ff', crit.length ? `${crit.length} critical-risk app${crit.length > 1 ? 's' : ''} carry ${fb(critGb * K)}` : 'No critical-risk apps in view', 'Application usage · ' + (S.sort === 'risk' ? 'sorted by risk, then ' + COLS[m][0].toLowerCase() : 'sorted by ' + COLS[m][0].toLowerCase()),
     `<span data-pin="3" style="display:flex;gap:10px">${dd('mCols', 'Columns', vis.length === 4 ? 'All' : vis.length + ' of 4')}${dd('mSort', 'Sort', S.sort === 'risk' ? 'Risk' : COLS[S.sort][0])}</span>`,
     `<div data-pin="4">${tm}<div class="lgd" style="margin-top:4px"><span>By category · <i style="background:var(--c5)"></i>contains critical-risk apps · click a bar to filter</span></div></div>
-     <table class="t" data-pin="5"><thead><tr><th>Application</th><th>Risk</th>${vis.map(c => `<th class="n">${COLS[c][0]}</th>`).join('')}</tr></thead><tbody>${tbody}</tbody></table>
-     <div class="foot"><span>${rows.length} of ${APPS.length} top applications · 46 in total</span><button data-act="toast" data-arg="Full application list is outside the scope of this prototype">All applications ›</button></div>`);
+     <div class="tscroll" data-pin="5"><table class="t"><thead><tr><th>Application</th><th>Risk</th>${vis.map(c => `<th class="n">${COLS[c][0]}</th>`).join('')}</tr></thead><tbody>${tbody}</tbody></table></div>
+     <div class="foot"><span>${rows.length} of ${APPS.length} top applications · 46 in total${rows.length > 6 ? ' · scroll for more' : ''}</span><button data-act="toast" data-arg="Full application list is outside the scope of this prototype">All applications ›</button></div>`);
   const users = USERS.filter(pass), umax = USERS[0].gb;
-  const ub = users.map(u => `<tr class="${u.bad ? 'bad crit' : ''}" ${u.bad ? 'data-pin="6"' : ''} data-act="${u.bad ? 'uid' : 'toast'}" data-arg="${u.bad ? '' : 'User details are outside the scope of this prototype'}" tabindex="0"><td>${u.bad ? `<b style="color:#ff8fa3">Unidentified</b><span class="sub" style="color:#d6a3ad">IP addresses not mapped to a person</span>` : `<span class="nm">${u.user}</span>`}</td><td class="n">${fb(u.gb * K)}<span class="bar" style="width:${Math.max(1, u.gb / umax * 56)}px"></span></td><td class="n ${u.thr ? 'hot' : ''}">${fn(u.thr * K)}</td><td class="n">${u.apps}</td></tr>`).join('') || emptyRow(4);
+  const ub = users.map(u => `<tr class="${u.bad ? 'bad crit' : ''}" ${u.bad ? 'data-pin="6"' : ''} data-act="${u.bad ? 'uid' : 'toast'}" data-arg="${u.bad ? '' : 'User details are outside the scope of this prototype'}" tabindex="0"><td>${u.bad ? `<b style="color:#ff8fa3">Unidentified</b> <span class="rk rk5 mini">${U2}Critical</span><span class="sub" style="color:#d6a3ad">IP addresses not mapped to a person</span>` : `<span class="nm">${u.user}</span>`}</td><td class="n">${fb(u.gb * K)}<span class="bar" style="width:${Math.max(1, u.gb / umax * 56)}px"></span></td><td class="n ${u.thr ? 'hot' : ''}">${fn(u.thr * K)}</td><td class="n">${u.apps}</td></tr>`).join('') || emptyRow(4);
   const right = card('user', '#5a1f33', '#ff9db0', S.uid === 'none' ? '99% of traffic has no user' : 'User-ID setup pending commit', 'User activity · who generates the traffic', '',
     `<table class="t"><thead><tr><th>User</th><th class="n">Bytes</th><th class="n">Threats</th><th class="n">Apps</th></tr></thead><tbody>${ub}</tbody></table>
      <div class="note">${S.uid === 'none' ? 'Until User-ID is set up, per-person investigation covers only 1% of traffic.' : 'User-ID setup is pending commit. Names will appear as new logs arrive.'}</div>
@@ -295,16 +304,22 @@ function renderAttn() {
   $('#bCollapse').innerHTML = S.collapsed ? `<span style="color:var(--c4);font-weight:700">Risk 3.6</span> Expand <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>` : `Collapse <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 8l4-4 4 4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>`;
 }
 function riskDrawer() {
+  const pc = x => x / 5 * 100 + '%';
   openDrawer('Risk index', `
     <p class="rlead">Your network’s risk now, 0–5. Updates automatically.</p>
-    <dl class="kv rkv"><dt>Now</dt><dd><b style="color:var(--c4)">3.6 · Elevated</b></dd><dt>Usual</dt><dd>2.8 · 30-day median</dd><dt>Change</dt><dd>▲ 0.8 since 05:00</dd></dl>
-    <div class="mix">
-      <div><b>40%</b><span>Application risk<small>How risky the apps in use are</small></span></div>
-      <div><b>35%</b><span>Threats<small>How many, how severe, blocked or not</small></span></div>
-      <div><b>25%</b><span>Blind spots<small>Traffic with no user or not decrypted</small></span></div>
+    <dl class="kv rkv"><dt>Now</dt><dd><b style="color:var(--c4)">3.6 · Elevated</b></dd><dt>Usual</dt><dd>2.8 · median for this hour, last 30 days</dd><dt>Change</dt><dd>▲ 0.8 since 05:00</dd></dl>
+    <div class="pb" role="img" aria-label="Bullet graph: usual 2.8, now 3.6, Elevated band 3 to 4">
+      <div class="ab"><span class="ul" style="left:${pc(2.8)}">usual 2.8</span><span class="nl" style="left:${pc(3.6)}">now 3.6</span></div>
+      <div class="trk">${[1, 2, 3, 4].map(x => `<span class="sg" style="left:${pc(x)}"></span>`).join('')}<i class="base" style="width:${pc(2.8)}"></i><i class="rise" style="left:${pc(2.8)};width:${pc(0.8)}"></i><span class="usual" style="left:${pc(2.8)}"></span><span class="mk" style="left:${pc(3.6)}"></span></div>
+      <div class="nums">${[0, 1, 2, 3, 4, 5].map(x => `<span style="left:${pc(x)}">${x}</span>`).join('')}</div>
+      <div class="bands">${BANDS.map(([l]) => `<span class="${l === 'Elevated' ? 'on' : ''}">${l}</span>`).join('')}</div>
     </div>
-    <div class="bandrow2">${[['Low', '0–1', '#4cc38a'], ['Guarded', '1–2', '#9ccf5a'], ['Moderate', '2–3', '#f5c242'], ['Elevated', '3–4', '#ff8a3d'], ['Critical', '4–5', '#ff4d6a']].map(([l, r, c]) => `<span class="${l === 'Elevated' ? 'on' : ''}" style="--c:${c}"><b>${r}</b><small>${l}</small></span>`).join('')}</div>
-    <label class="alertrow"><span><b>Alert me</b><small>when the index goes above</small></span><input id="thr" type="number" min="1" max="5" step=".1" value="${S.thr || '4.0'}"><span class="sw"><input type="checkbox" id="alertOn" data-act="alertToggle" ${S.alertOn ? 'checked' : ''}><i></i></span></label>`,
+    <div class="ft3">
+      <div class="fh"><span>Factor</span><span>Weight in formula</span><span>Now · change</span><span>What drove the rise</span></div>
+      ${FACTORS.map(([n, l, f, w, now, d, p]) => `<div class="fr"><span><b>${f}</b><small>${l}</small></span><span class="w">${w}%</span><span><b>${now}</b> <em>+${d}</em></span><span class="sh"><i style="width:${p / 53 * 100}%"></i><b>${p}%</b></span></div>`).join('')}
+      <p class="fn">Weight is fixed in the formula. “What drove the rise” is each factor’s share of today’s +0.8 (weight × change).</p>
+    </div>
+    <div class="alertrow${S.alertOn ? '' : ' off'}"><span><b>Alert me</b><small>when the index goes above</small></span><input id="thr" type="number" min="1" max="5" step=".1" aria-label="Alert threshold" value="${S.thr || '4.0'}" ${S.alertOn ? '' : 'disabled'}><label class="sw" aria-label="Alert me"><input type="checkbox" id="alertOn" data-act="alertToggle" ${S.alertOn ? 'checked' : ''}><i></i></label></div>`,
     '', 'left');
 }
 const SHORT = { 'Create blocking rule': 'Block apps', 'Investigate threats': 'Investigate', 'Review threat': 'Review', 'Open GlobalProtect': 'Open GP' };
@@ -470,7 +485,7 @@ const A = {
   thrd: i => threatDrawer(+i),
   close: () => closeDrawer(),
   risk: () => riskDrawer(),
-  alertToggle: () => { S.alertOn = $('#alertOn').checked; S.thr = $('#thr').value || '4.0'; toast(S.alertOn ? `Alert on: you’ll get an email when the index goes above ${S.thr}` : 'Alert off'); },
+  alertToggle: () => { S.alertOn = $('#alertOn').checked; $('#thr').disabled = !S.alertOn; $('.alertrow').classList.toggle('off', !S.alertOn); S.thr = $('#thr').value || '4.0'; toast(S.alertOn ? `Alert on: you’ll get an email when the index goes above ${S.thr}` : 'Alert off'); },
   allf: s => { S.fsev = +s || 0; findingsDrawer(); },
   fsev: s => {
     S.fsev = +s;
@@ -516,6 +531,7 @@ $$('#shot .pin').forEach(p => p.addEventListener('click', () => focusPin(+p.data
 $$('.xi').forEach(x => x.addEventListener('click', () => focusPin(+x.id.slice(1))));
 new ResizeObserver(() => placePins()).observe($('#app'));
 window.addEventListener('resize', placePins);
+document.addEventListener('scroll', e => { const t = e.target; if (t.classList && t.classList.contains('tscroll')) t.classList.toggle('end', t.scrollTop + t.clientHeight >= t.scrollHeight - 2); }, true);
 document.fonts && document.fonts.ready.then(placePins);
 
 // deep links: ?view=before, ?explain=1

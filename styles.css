@@ -394,3 +394,51 @@ body.xopen .xtab{right:480px}
 .fi{grid-template-columns:74px minmax(0,1fr) 112px;gap:10px}
 .fi .rk{width:74px;padding:2px 4px;gap:4px;font-size:11.5px}
 .fi .btn.sm{width:112px}
+/* ---------- review round 2 ---------- */
+.drvh{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;color:var(--mu);padding:0 4px 2px}
+.nums{position:relative;height:13px;margin-top:4px}.nums span{position:absolute;transform:translateX(-50%);font-size:10.5px;color:var(--mu);font-variant-numeric:tabular-nums}
+.nums span:first-child{transform:none}.nums span:last-child{transform:translateX(-100%)}
+.bands{margin-top:2px}.bands span{font-size:11.5px;color:var(--mu)}.bands span.on{font-size:12px}
+.tile{min-height:52px;padding:8px 14px 8px 12px}
+.ti{width:20px;height:20px;display:grid;place-items:center;flex:none}.ti svg{width:18px;height:18px}
+.tile small{font-size:12.5px;color:#c9d3de}
+.tscroll{position:relative;max-height:340px;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;margin:0 -4px;padding:0 4px}
+.tscroll thead th{position:sticky;top:0;background:#0d1a30;z-index:2}
+.tscroll::after{content:"";position:sticky;display:block;bottom:0;height:36px;margin-top:-36px;background:linear-gradient(transparent,#0b1729);pointer-events:none}
+.tscroll.end::after{opacity:0}
+.rk.mini{font-size:10px;padding:0 6px 0 4px;gap:3px;vertical-align:1px}.rk.mini svg{width:10px;height:10px}
+.disclaimer{color:var(--mu)}
+.rk2 svg{color:var(--mu)}
+
+/* ---- mentor round 3: bullet graph, factor table, alert off ---- */
+.trk{background:linear-gradient(90deg,rgba(255,255,255,.05) 0 20%,rgba(255,255,255,.08) 20% 40%,rgba(255,255,255,.11) 40% 60%,rgba(255,255,255,.15) 60% 80%,rgba(255,255,255,.20) 80% 100%)}
+.trk .base{background:rgba(147,163,180,.55)}
+.ab .ul{transform:translateX(-100%);padding-right:6px}
+.ab .nl{position:absolute;top:0;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;padding-left:6px}
+body.intro .ab .nl{opacity:0;animation:fadein .4s 2.6s forwards}
+.rr2 .drv button{grid-template-columns:20px minmax(0,1fr) 36px;align-items:start}
+.drv .dl{display:grid;line-height:1.25}.drv .dl small{font-size:11px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drv .pc{padding-top:1px}
+.pb .trk{height:10px}.pb .ab{height:20px}.pb .ab span{font-size:12px}
+.pb .bands span{font-size:12px}
+.ft3{display:grid;gap:2px}
+.ft3 .fh,.ft3 .fr{display:grid;grid-template-columns:minmax(0,1.3fr) 64px 92px minmax(0,1fr);gap:10px;align-items:center}
+.ft3 .fh{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;font-weight:700;color:var(--mu);padding:0 0 6px;border-bottom:1px solid var(--bd);line-height:1.25}
+.ft3 .fr{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.ft3 .fr b{color:#fff;font-weight:600}.ft3 .fr small{display:block;color:var(--mu);font-size:11.5px}
+.ft3 .w{color:#c9d3de;font-variant-numeric:tabular-nums}
+.ft3 em{font-style:normal;color:var(--c4);font-weight:700;font-variant-numeric:tabular-nums}
+.ft3 .sh{display:grid;grid-template-columns:1fr 34px;gap:6px;align-items:center}
+.ft3 .sh i{display:block;height:6px;border-radius:3px;background:var(--c4);justify-self:start}
+.ft3 .sh b{text-align:right;font-variant-numeric:tabular-nums}
+.ft3 .fn{margin:8px 0 0;font-size:11.5px;color:var(--mu);line-height:1.45}
+.alertrow{cursor:default}.alertrow .sw{cursor:pointer}
+.alertrow.off input[type=number]{opacity:.4;border-style:dashed;cursor:not-allowed}
+.alertrow.off>span b{color:#c9d3de}
+.drawer.left{width:420px}
+.rr2{grid-template-columns:minmax(0,1fr) 172px}
+.rr2 .drv button{grid-template-columns:20px minmax(0,1fr) 34px;row-gap:0;padding:3px 4px}
+.drv .fv{grid-column:2/-1;font-size:11px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+body.intro .pb .ab{opacity:1;animation:none}
+body.intro .pb .ab .nl{opacity:1;animation:none}
+.trk{background:linear-gradient(90deg,rgba(255,255,255,.06) 0 20%,rgba(255,255,255,.10) 20% 40%,rgba(255,255,255,.14) 40% 60%,rgba(255,255,255,.19) 60% 80%,rgba(255,255,255,.25) 80% 100%)}

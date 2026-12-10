@@ -7,7 +7,7 @@
 <meta name="description" content="A working prototype of a redesigned Application Command Center (ACC) for Palo Alto Networks Panorama, with a Before/After switch and a numbered explanation of every change.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=202612100122">
+<link rel="stylesheet" href="styles.css?v=202612100131">
 </head>
 <body>
 
@@ -84,15 +84,16 @@
               <h3 class="hl">Risk is <b>0.8 above usual</b> since 05:00</h3>
               <div class="bul">
                 <div class="bv"><b id="rv">3.6</b><span>ELEVATED</span></div>
-                <div class="bb" role="button" tabindex="0" data-act="risk" aria-label="Risk index 3.6 of 5, usual level 2.8. How is this calculated?">
-                  <div class="ab"><span class="ul" style="left:56%">usual 2.8</span></div>
+                <div class="bb" role="button" tabindex="0" data-act="risk" aria-label="Risk index 3.6 of 5, usual for this hour 2.8. How is this calculated?">
+                  <div class="ab"><span class="ul" style="left:56%">usual 2.8</span><span class="nl" style="left:72%">now 3.6</span></div>
                   <div class="trk"><span class="sg" style="left:20%"></span><span class="sg" style="left:40%"></span><span class="sg" style="left:60%"></span><span class="sg" style="left:80%"></span>
                     <i class="base" id="rBase"></i><i class="rise" id="rRise"></i><span class="usual" style="left:56%"></span><span class="mk" id="rMk"></span></div>
+                  <div class="nums"><span style="left:0">0</span><span style="left:20%">1</span><span style="left:40%">2</span><span style="left:60%">3</span><span style="left:80%">4</span><span style="left:100%">5</span></div>
                   <div class="bands"><span title="0–1">Low</span><span title="1–2">Guarded</span><span title="2–3">Moderate</span><span title="3–4" class="on">Elevated</span><span title="4–5">Critical</span></div>
                 </div>
               </div>
               <div class="rr2">
-                <div class="spk" title="Last 24 hours. Dashed line = usual level (2.8)"><svg id="spark" viewBox="0 0 196 62" preserveAspectRatio="none" role="img" aria-label="Risk index over 24 hours, rising since 05:00"></svg><small>Last 24 h · dashed line = usual</small></div>
+                <div class="spk" title="Last 24 hours. Dashed line = usual for each hour"><svg id="spark" viewBox="0 0 196 62" preserveAspectRatio="none" role="img" aria-label="Risk index over 24 hours, rising since 05:00"></svg><small>Last 24 h · dashed = usual for each hour</small></div>
                 <div class="drv" id="drivers"></div>
               </div>
             </div>
@@ -183,6 +184,22 @@
       <tr><td><b>Use a conclusion as the title, not a name.</b></td><td><b>Accepted.</b> “Risk is 0.8 above usual since 05:00”, “3 critical-risk apps carry 436 GB”, “99% of traffic has no user”. The old widget name moved to a gray subtitle so admins still find it.</td></tr>
       <tr><td><b>Gray by default, one bright color for what needs action.</b></td><td><b>Partly accepted.</b> Neutral bars, tab rings and Medium/Low badges went gray. Critical and High keep their color, because severity is the core of a security tool and admins scan for it. Motion follows the same rule: only critical items pulse, once.</td></tr>
     </tbody></table>
+    <p class="small"><b>Round 2</b> (heuristic review of the live prototype: Nielsen #1 visibility of system status, #6 recognition rather than recall; data-table tasks):</p>
+    <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
+      <tr><td><b>Drivers 52 / 31 / 17% are unlabeled; band thresholds are too small.</b></td><td><b>Accepted.</b> Caption “Contribution to the rise”; numbers 0–5 under the scale and larger band names, so the boundary of “Elevated” is visible.</td></tr>
+      <tr><td><b>Tab metrics are small; the “C” ring icons mean nothing.</b></td><td><b>Accepted.</b> Each tab got a meaningful icon (globe, bug, block, tunnel, user, lock) tinted by status, and larger metric text.</td></tr>
+      <tr><td><b>The app table runs off the edge; no fixed header.</b></td><td><b>Accepted.</b> The table scrolls inside the card with a sticky header, a bottom fade and “scroll for more”.</td></tr>
+      <tr><td><b>“Unidentified” is marked by color only.</b></td><td><b>Accepted.</b> Added a “Critical” badge with the chevron next to it.</td></tr>
+      <tr><td><b>Small gray text may fail 4.5:1.</b></td><td><b>Checked and fixed.</b> The dimmest gray measured 3.7:1 on the teal glow; replaced with a gray that measures 5.7:1 or better everywhere.</td></tr>
+    </tbody></table>
+    <p class="small"><b>Round 3</b> (risk panel; principles from <i>Information Dashboard Design</i>: a number without comparison is empty, bullet graph instead of gauge):</p>
+    <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
+      <tr><td><b>Weights 40/35/25 and contributions 52/31/17 look like a contradiction.</b></td><td><b>Accepted.</b> One factor table in the panel with labeled columns: “Weight in formula”, “Now · change” such as Threats 3.3 +0.4, and “What drove the rise”. The numbers reconcile: weight × change = share of the +0.8. The card shows the same factor values under each driver.</td></tr>
+      <tr><td><b>Five colored plates are still a simplified gauge.</b></td><td><b>Accepted.</b> Replaced with a bullet graph: one line, gray ranges with thresholds at 1–4, and two labeled markers, usual 2.8 and now 3.6. Color is kept only for the rise.</td></tr>
+      <tr><td><b>A 30-day median ignores daily seasonality.</b></td><td><b>Accepted.</b> “Usual” is now the median for the same hour over 30 days, and the sparkline baseline follows it.</td></tr>
+      <tr><td><b>The 4.0 field looks active while the alert is off.</b></td><td><b>Accepted.</b> The field is disabled and dimmed until the alert is switched on.</td></tr>
+    </tbody></table>
+    <p class="small">Next step the reviewer suggested, and I agree: test with 5 network admins, target under 10 seconds to the first meaningful click.</p>
     <p class="small">What I took from it: the first version explained the data well but still asked the user to compare and conclude. The review moved more of that work onto the screen.</p>
 
     <h3>What I deliberately kept</h3>
@@ -207,6 +224,6 @@
 </aside>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=202612100122"></script>
+<script src="app.js?v=202612100131"></script>
 </body>
 </html>
