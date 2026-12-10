@@ -80,13 +80,20 @@
           </div>
           <div class="row1" id="row1">
             <div class="card" id="riskCard" data-pin="2">
-              <div style="display:flex;align-items:center;gap:8px"><span class="caps">Network risk index</span><span class="r dl" style="color:var(--c4)">▲ 0.8 vs usual</span></div><button class="howlnk" data-act="risk">How is this calculated?</button>
-              <div class="ri">
-                <div class="gz" role="button" tabindex="0" data-act="risk" title="How is this calculated?"><svg id="gauge" width="168" height="112" viewBox="0 0 168 112" role="img" aria-label="Risk index 3.6 of 5, elevated"></svg><div class="v"><b>3.6</b><span style="color:var(--c4)">ELEVATED</span></div></div>
-                <div class="rr">
-                  <div class="spk" title="Last 24 hours. Dashed line = usual level (2.8)"><svg id="spark" viewBox="0 0 196 62" preserveAspectRatio="none" role="img" aria-label="Risk index over 24 hours, rising since 05:00"></svg><small>24 h · rising since 05:00 · dashed = usual 2.8</small></div>
-                  <div class="drv" id="drivers"></div>
+              <div class="rh"><span class="caps">Network risk index</span><button class="howlnk" data-act="risk">How is this calculated?</button></div>
+              <h3 class="hl">Risk is <b>0.8 above usual</b> since 05:00</h3>
+              <div class="bul">
+                <div class="bv"><b id="rv">3.6</b><span>ELEVATED</span></div>
+                <div class="bb" role="button" tabindex="0" data-act="risk" aria-label="Risk index 3.6 of 5, usual level 2.8. How is this calculated?">
+                  <div class="ab"><span class="ul" style="left:56%">usual 2.8</span></div>
+                  <div class="trk"><span class="sg" style="left:20%"></span><span class="sg" style="left:40%"></span><span class="sg" style="left:60%"></span><span class="sg" style="left:80%"></span>
+                    <i class="base" id="rBase"></i><i class="rise" id="rRise"></i><span class="usual" style="left:56%"></span><span class="mk" id="rMk"></span></div>
+                  <div class="bands"><span title="0–1">Low</span><span title="1–2">Guarded</span><span title="2–3">Moderate</span><span title="3–4" class="on">Elevated</span><span title="4–5">Critical</span></div>
                 </div>
+              </div>
+              <div class="rr2">
+                <div class="spk" title="Last 24 hours. Dashed line = usual level (2.8)"><svg id="spark" viewBox="0 0 196 62" preserveAspectRatio="none" role="img" aria-label="Risk index over 24 hours, rising since 05:00"></svg><small>Last 24 h · dashed = usual</small></div>
+                <div class="drv" id="drivers"></div>
               </div>
             </div>
             <div id="findings" style="display:contents"></div>
@@ -127,8 +134,8 @@
 
     <div class="xi" id="x2"><div class="hd"><span class="n">2</span><b>A risk index that explains itself</b></div><dl>
       <dt>Before</dt><dd>“3.6” on a thin color bar in the top-right corner. No scale, no normal level, no cause.</dd>
-      <dt>After</dt><dd>An arc gauge with the 0–5 scale and a status word, the change against the usual level, a 24-hour trend, and the three drivers behind the number.</dd>
-      <dt>Why</dt><dd>A number without context can’t be acted on. Each driver is numbered like its finding card, so the eye goes from “why” to “what to do”. Drivers are clickable. The gauge is a reading, not a control: it animates once on load, shows band names on hover, and opens “How is this calculated” on click, with an alert threshold.</dd></dl>
+      <dt>After</dt><dd>A headline that states the conclusion (“Risk is 0.8 above usual since 05:00”), a linear 0–5 scale with the usual level and the current value on one axis, a 24-hour trend, and the three drivers behind the number.</dd>
+      <dt>Why</dt><dd>A number without context can’t be acted on. Each driver is numbered like its finding card, so the eye goes from “why” to “what to do”. Drivers are clickable. A linear scale instead of a speedometer: the eye compares length more accurately than angle (Cleveland &amp; McGill), and “now vs usual” sits on one axis. The marker slides in once on load; click opens “How is this calculated”, with an alert threshold.</dd></dl>
       <div class="mv"><b>Moved:</b> from the top-right corner of the header → the first card of the attention row.</div></div>
 
     <div class="xi" id="x3"><div class="hd"><span class="n">3</span><b>“Columns” and “Sort” instead of 7 radio buttons</b></div><dl>
@@ -137,11 +144,11 @@
       <dt>Why</dt><dd>Admins compare metrics side by side (a lot of bytes and threats is the real signal), so they are not mutually exclusive. Checkboxes match that; radios forced a choice. Less noise, and dangerous apps come first.</dd></dl>
       <div class="mv"><b>Moved:</b> from a radio row inside every widget → two dropdowns in the widget header.</div></div>
 
-    <div class="xi" id="x4"><div class="hd"><span class="n">4</span><b>Category treemap you can read</b></div><dl>
+    <div class="xi" id="x4"><div class="hd"><span class="n">4</span><b>Category bars instead of a treemap</b></div><dl>
       <dt>Before</dt><dd>Nested rectangles with cut-off labels and a color nobody explains.</dd>
-      <dt>After</dt><dd>Top categories with full labels, volume and example apps, plus a legend: size = volume, color = highest risk in the category.</dd>
-      <dt>Why</dt><dd>A chart without a legend forces guessing. Clicking a category adds it as a filter, so the chart is also a control.</dd></dl>
-      <div class="mv"><b>Kept in place</b>, redrawn with labels and a legend.</div></div>
+      <dt>After</dt><dd>Sorted horizontal bars by category, label and value right at the bar. Gray by default; red only for categories that contain critical-risk apps.</dd>
+      <dt>Why</dt><dd>Comparing rectangle areas is hard; comparing bar lengths is easy, and labels never get cut. Clicking a bar adds it as a filter, so the chart is also a control.</dd></dl>
+      <div class="mv"><b>Kept in place</b>, chart type changed.</div></div>
 
     <div class="xi" id="x5"><div class="hd"><span class="n">5</span><b>Table: risk in words, full column names</b></div><dl>
       <dt>Before</dt><dd>Headers cut to “SESSIO…”, “CONTE…”. Risk is a digit in a colored square where 4 and 5 look alike.</dd>
@@ -164,7 +171,8 @@
     <div class="xi" id="x8"><div class="hd"><span class="n">8</span><b>Tabs become summary tiles, in the new visual language</b></div><dl>
       <dt>Before</dt><dd>Six text tabs that say nothing until opened. A grey 2010-era look, unlike Palo Alto’s newer products.</dd>
       <dt>After</dt><dd>The same six tabs as tiles with a key number and a status ring, so “Threats 108.2k” is visible before the click. Visual language of Cortex Cloud Command Center 2.0: navy canvas, thin borders, tinted severity cards, green actions, collapsible icon rail.</dd>
-      <dt>Why</dt><dd>One product family should feel like one product. And a tab that shows its number saves a click per tab.</dd></dl>
+      <dt>Why</dt><dd>One product family should feel like one product. And a tab that shows its number saves a click per tab.</dd>
+      <dt>Color</dt><dd>Gray by default, bright color only where action is needed (Critical and High). Every widget title states its conclusion, e.g. “3 critical apps carry 436 GB”, not just “Application usage” (Storytelling with Data).</dd></dl>
       <div class="mv"><b>Kept in place:</b> same tabs, same order; restyled.</div></div>
 
     <h3>What I deliberately kept</h3>

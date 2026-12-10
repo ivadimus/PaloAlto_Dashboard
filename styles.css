@@ -270,3 +270,44 @@ body.intro .fc.c{animation:glow 1.6s ease-in-out 2.6s 3}
 @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,77,106,0);border-color:rgba(255,90,120,.45)}50%{box-shadow:0 0 0 1px rgba(255,77,106,.9),0 0 26px rgba(255,77,106,.35);border-color:rgba(255,120,145,.95)}}
 @media (prefers-reduced-motion:reduce){body.intro *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important}}
 body.intro .gz .v span{opacity:0;animation:fadein .4s 2.5s forwards}
+/* ---------- risk card: headline + linear scale (replaces the gauge) ---------- */
+.row1{grid-template-columns:minmax(340px,1.1fr) repeat(3,minmax(0,1fr))}
+#riskCard{padding-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.rh{display:flex;align-items:center;gap:8px}.rh .howlnk{position:static;margin-left:auto}
+.hl{margin:0;font:500 15px/1.3 Figtree,Inter;color:#dfe6ee}.hl b{color:var(--c4);font-weight:700}
+.bul{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.bv b{display:block;font:600 34px/1 Figtree,Inter;color:#fff;font-variant-numeric:tabular-nums}
+.bv span{display:block;font-size:10px;font-weight:700;letter-spacing:1.4px;color:var(--c4);margin-top:4px}
+.bb{cursor:pointer;border-radius:8px;padding:2px 2px 0}.bb:hover{background:rgba(255,255,255,.03)}
+.ab{position:relative;height:14px}.ab .ul{position:absolute;transform:translateX(-50%);font-size:10px;color:var(--mu);white-space:nowrap}
+.trk{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.08)}
+.trk .seg{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.18)}
+.trk .base{position:absolute;left:0;top:0;bottom:0;border-radius:4px 0 0 4px;background:#5d7a99}
+.trk .rise{position:absolute;top:0;bottom:0;background:var(--c4);box-shadow:0 0 10px rgba(255,138,61,.6)}
+.trk .usual{position:absolute;top:-5px;bottom:-5px;width:0;border-left:1.5px dashed #c9d3de;transform:translateX(-.75px)}
+.trk .mk{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#081325;border:2.5px solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 12px rgba(255,138,61,.8)}
+.bands{display:grid;grid-template-columns:repeat(5,1fr);margin-top:5px}
+.bands span{font-size:10px;color:#6f8196;text-align:center}.bands span.on{color:var(--c4);font-weight:700}
+.rr2{display:grid;grid-template-columns:1fr 1.25fr;gap:12px;align-items:center;border-top:1px solid var(--bd);padding-top:8px}
+.rr2 .spk svg{height:40px}.rr2 .spk small{font-size:10px}
+.rr2 .drv{margin:0;border:0;padding:0;gap:1px;grid-column:auto}
+.rr2 .drv button{grid-template-columns:20px minmax(0,1fr) 28px 30px;padding:2px 4px}
+.rr2 .drv button>span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.intro .bv span,body.intro .ab{opacity:0;animation:fadein .4s 2.5s forwards}
+/* ---------- category bars (replace treemap) ---------- */
+.cbars{display:grid;gap:2px}
+.cbars button{display:grid;grid-template-columns:130px 1fr 70px;gap:10px;align-items:center;padding:3px 6px;border-radius:6px;text-align:left;font-size:12px}
+.cbars button:hover{background:rgba(255,255,255,.05)}.cbars button.dim{opacity:.35}
+.cbars .cl{color:#dfe6ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbars .ct i{display:block;height:6px;border-radius:3px}
+.cbars .cv2{text-align:right;color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+.lgd i{vertical-align:middle}
+/* ---------- quieter Medium / Low: gray, color only in the icon ---------- */
+.rk3{color:#c9d3de;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16)}.rk3 svg{color:var(--c3)}
+.rk2{color:#93a3b4;background:transparent;border-color:rgba(255,255,255,.12)}.rk2 svg{color:#6f8196}
+.trk .seg{top:0;bottom:0;width:2px;background:#081325;z-index:2;transform:translateX(-1px)}
+.trk .mk{z-index:3}.trk .usual{z-index:3}
+.rr2{grid-template-columns:1fr 1fr}
+.rr2 .drv i{display:none}
+.rr2 .drv button{grid-template-columns:20px minmax(0,1fr) 34px}
+.trk .sg{position:absolute;top:0;bottom:0;width:2px;background:#0b1830;z-index:2;transform:translateX(-1px)}

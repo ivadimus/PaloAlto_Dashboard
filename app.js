@@ -132,25 +132,13 @@ $('#nav').innerHTML = NAV.map(([n, p]) => `<button class="${n === 'ACC' ? 'on' :
 $('#flyout').insertAdjacentHTML('beforeend', NAV.map(([n, p]) => `<button class="${n === 'ACC' ? 'on' : ''}" data-act="nav" data-arg="${n}">${svgNav(p)}${n === 'ACC' ? 'Application Command Center' : n}</button>`).join(''));
 
 /* ---------------- risk gauge + trend (static) ---------------- */
-(function gauge() {
-  const g = $('#gauge'), cx = 84, cy = 90, R = 68, cols = ['#4cc38a', '#9ccf5a', '#f5c242', '#ff8a3d', '#ff4d6a'], V = 3.6;
-  const BANDS = ['0–1 Low', '1–2 Guarded', '2–3 Moderate', '3–4 Elevated', '4–5 Critical'];
-  const pt = (v, r) => { const a = Math.PI * (1 - v / 5); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
-  const arc = (v1, v2, r) => { const [x1, y1] = pt(v1, r), [x2, y2] = pt(v2, r); return `M${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2}`; };
-  let ticks = '';
-  for (let i = 0; i <= 50; i++) { const [x1, y1] = pt(i / 10, R - 14), [x2, y2] = pt(i / 10, R - (i % 10 ? 17 : 20)); ticks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,${i % 10 ? .15 : .35})"/>`; }
-  const [bx, by] = pt(2.8, R + 9), [bx2, by2] = pt(2.8, R - 9);
-  const fixed = '<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>'
-    + BANDS.map((t, i) => `<path class="band" d="${arc(i + .05, i + .95, R)}" stroke="rgba(255,255,255,.08)" stroke-width="12" fill="none"><title>${t}</title></path>`).join('')
-    + ticks + `<line x1="${bx}" y1="${by}" x2="${bx2}" y2="${by2}" stroke="#93a3b4" stroke-width="1.5" stroke-dasharray="2 2"><title>Usual level: 2.8</title></line>`
-    + `<text x="${cx - R}" y="${cy + 15}" fill="#93a3b4" font-size="10" text-anchor="middle">0</text><text x="${cx + R}" y="${cy + 15}" fill="#93a3b4" font-size="10" text-anchor="middle">5</text>`;
+(function riskScale() {
+  const V = 3.6, U = 2.8, pc = x => (x / 5 * 100) + '%';
   const draw = v => {
-    let s = fixed;
-    for (let i = 0; i < 5 && i < v; i++) s += `<path d="${arc(i + .05, Math.max(i + .06, Math.min(i + .95, v)), R)}" stroke="${cols[i]}" stroke-width="6" fill="none" stroke-linecap="round" pointer-events="none"/>`;
-    const [mx, my] = pt(v, R);
-    s += `<circle cx="${mx}" cy="${my}" r="9" fill="#ff8a3d" opacity=".6" filter="url(#gl)" pointer-events="none"/><circle cx="${mx}" cy="${my}" r="6" fill="#081325" stroke="#fff" stroke-width="2.5" pointer-events="none"/>`;
-    g.innerHTML = s;
-    $('.gz .v b').textContent = v.toFixed(1);
+    $('#rBase').style.width = pc(Math.min(v, U));
+    $('#rRise').style.left = pc(U); $('#rRise').style.width = pc(Math.max(0, v - U));
+    $('#rMk').style.left = pc(v);
+    $('#rv').textContent = v.toFixed(1);
   };
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still) draw(V); else { const DELAY = 1000, D = 1600; let t0; const step = t => { t0 = t0 || t; const p = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - p, 3); draw(V * e); if (p < 1) requestAnimationFrame(step); }; draw(0); setTimeout(() => requestAnimationFrame(step), DELAY); }
@@ -178,11 +166,11 @@ function renderMenus() {
 
 /* ---------------- tabs ---------------- */
 const TABS = () => [
-  ['network', 'Network', fb(USERS.reduce((a, u) => a + u.gb, 0) * k()), 'var(--c1)'],
+  ['network', 'Network', fb(USERS.reduce((a, u) => a + u.gb, 0) * k()), '#5d7a99'],
   ['threats', 'Threats', fn(108.2e3 * k()), 'var(--c5)', '#ff8fa3'],
-  ['blocked', 'Blocked', fn(14.2e3 * k()), 'var(--c1)'],
+  ['blocked', 'Blocked', fn(14.2e3 * k()), '#5d7a99'],
   ['tunnels', 'Tunnels', '3 · 1 uninspected', 'var(--c3)'],
-  ['gp', 'GlobalProtect', (n => n + (n === 1 ? ' user' : ' users'))(Math.max(1, Math.round(412 * DEV[S.dev][1]))), 'var(--c1)'],
+  ['gp', 'GlobalProtect', (n => n + (n === 1 ? ' user' : ' users'))(Math.max(1, Math.round(412 * DEV[S.dev][1]))), '#5d7a99'],
   ['ssl', 'SSL', '62% decrypted', 'var(--c3)']
 ];
 function renderTabs() {
@@ -230,20 +218,18 @@ function lowerNetwork() {
   // treemap by category (from filtered apps)
   const cats = {};
   for (const a of rows) { const c = cats[a.cat] || (cats[a.cat] = { gb: 0, risk: 0, apps: [] }); c.gb += a.gb; c.risk = Math.max(c.risk, a.risk); c.apps.push(a.app); }
-  let list = Object.entries(cats).sort((a, b) => b[1].gb - a[1].gb);
-  if (list.length > 4) { const rest = list.slice(3).reduce((o, [n, c]) => ({ gb: o.gb + c.gb, risk: Math.max(o.risk, c.risk), apps: [...o.apps, n] }), { gb: 0, risk: 0, apps: [] }); list = [...list.slice(0, 3), ['other', rest]]; }
-  const tot = list.reduce((s, [, c]) => s + c.gb, 0) || 1;
-  const tint = { 5: ['rgba(255,77,106,.22)', 'rgba(255,77,106,.6)'], 4: ['rgba(255,138,61,.18)', 'rgba(255,138,61,.5)'], 3: ['rgba(245,194,66,.16)', 'rgba(245,194,66,.5)'], 2: ['rgba(76,195,138,.14)', 'rgba(76,195,138,.45)'], 1: ['rgba(76,195,138,.14)', 'rgba(76,195,138,.45)'] };
+  const list = Object.entries(cats).sort((a, b) => b[1].gb - a[1].gb).slice(0, 5), cmax = Math.max(...list.map(([, c]) => c.gb), 1);
   const catF = S.filters.find(f => f.startsWith('cat:'));
-  const tm = list.length ? `<div class="tm" style="grid-template-columns:${list.map(([, c]) => Math.max(c.gb, tot * .14).toFixed(0) + 'fr').join(' ')}">${list.map(([n, c]) => `<button style="background:${tint[c.risk][0]};border-color:${tint[c.risk][1]}" class="${catF && catF !== 'cat:' + n ? 'dim' : ''}" ${n === 'other' ? 'data-act="toast" data-arg="Other: ' + c.apps.join(', ') + '"' : `data-act="addf" data-arg="cat:${n}"`} title="${n === 'other' ? c.apps.join(', ') : 'Filter by ' + n}"><span>${n}</span><small>${fb(c.gb * K)} · ${n === 'other' ? c.apps.length + ' categories' : c.apps.slice(0, 2).join(', ')}</small></button>`).join('')}</div>` : '';
-  const left = card('apps', '#203a5c', '#9cc8ff', 'Application usage', S.sort === 'risk' ? 'Sorted by risk, then ' + COLS[m][0].toLowerCase() : 'Sorted by ' + COLS[m][0].toLowerCase(),
+  const tm = list.length ? `<div class="cbars">${list.map(([n, c]) => `<button class="${catF && catF !== 'cat:' + n ? 'dim' : ''}" data-act="addf" data-arg="cat:${n}" title="Filter by ${n}: ${c.apps.join(', ')}"><span class="cl">${n}</span><span class="ct"><i style="width:${Math.max(2, c.gb / cmax * 100)}%;background:${c.risk >= 5 ? 'var(--c5)' : '#5d7a99'}"></i></span><span class="cv2">${fb(c.gb * K)}</span></button>`).join('')}</div>` : '';
+  const crit = rows.filter(a => a.risk === 5), critGb = crit.reduce((t, a) => t + a.gb, 0);
+  const left = card('apps', '#203a5c', '#9cc8ff', crit.length ? `${crit.length} critical-risk app${crit.length > 1 ? 's' : ''} carry ${fb(critGb * K)}` : 'No critical-risk apps in view', 'Application usage · ' + (S.sort === 'risk' ? 'sorted by risk, then ' + COLS[m][0].toLowerCase() : 'sorted by ' + COLS[m][0].toLowerCase()),
     `<span data-pin="3" style="display:flex;gap:10px">${dd('mCols', 'Columns', vis.length === 4 ? 'All' : vis.length + ' of 4')}${dd('mSort', 'Sort', S.sort === 'risk' ? 'Risk' : COLS[S.sort][0])}</span>`,
-    `<div data-pin="4">${tm}<div class="lgd" style="margin-top:6px"><span>Size = volume · color = highest risk in category · click to filter</span><span><i style="background:var(--c5)"></i>5</span><span><i style="background:var(--c4)"></i>4</span><span><i style="background:var(--c3)"></i>3</span><span><i style="background:var(--c1)"></i>1–2</span></div></div>
+    `<div data-pin="4">${tm}<div class="lgd" style="margin-top:4px"><span>By category · <i style="background:var(--c5)"></i>contains critical-risk apps · click a bar to filter</span></div></div>
      <table class="t" data-pin="5"><thead><tr><th>Application</th><th>Risk</th>${vis.map(c => `<th class="n">${COLS[c][0]}</th>`).join('')}</tr></thead><tbody>${tbody}</tbody></table>
      <div class="foot"><span>${rows.length} of ${APPS.length} top applications · 46 in total</span><button data-act="toast" data-arg="Full application list is outside the scope of this prototype">All applications ›</button></div>`);
   const users = USERS.filter(pass), umax = USERS[0].gb;
   const ub = users.map(u => `<tr class="${u.bad ? 'bad crit' : ''}" ${u.bad ? 'data-pin="6"' : ''} data-act="${u.bad ? 'uid' : 'toast'}" data-arg="${u.bad ? '' : 'User details are outside the scope of this prototype'}" tabindex="0"><td>${u.bad ? `<b style="color:#ff8fa3">Unidentified</b><span class="sub" style="color:#d6a3ad">IP addresses not mapped to a person</span>` : `<span class="nm">${u.user}</span>`}</td><td class="n">${fb(u.gb * K)}<span class="bar" style="width:${Math.max(1, u.gb / umax * 56)}px"></span></td><td class="n ${u.thr ? 'hot' : ''}">${fn(u.thr * K)}</td><td class="n">${u.apps}</td></tr>`).join('') || emptyRow(4);
-  const right = card('user', '#5a1f33', '#ff9db0', 'User activity', 'Who generates the traffic', '',
+  const right = card('user', '#5a1f33', '#ff9db0', S.uid === 'none' ? '99% of traffic has no user' : 'User-ID setup pending commit', 'User activity · who generates the traffic', '',
     `<table class="t"><thead><tr><th>User</th><th class="n">Bytes</th><th class="n">Threats</th><th class="n">Apps</th></tr></thead><tbody>${ub}</tbody></table>
      <div class="note">${S.uid === 'none' ? 'Until User-ID is set up, per-person investigation covers only 1% of traffic.' : 'User-ID setup is pending commit. Names will appear as new logs arrive.'}</div>
      <div class="foot"><span>Next: Source IP · Destination IP</span><button data-act="toast" data-arg="Full user list is outside the scope of this prototype">All users ›</button></div>`);
@@ -255,35 +241,35 @@ function lowerThreats() {
   const body = rows.length ? rows.map(t => `<tr class="${t.s === 5 ? 'crit' : ''}" data-act="thrd" data-arg="${THREATS.indexOf(t)}" tabindex="0"><td class="nm">${t.name}<span class="sub">${t.type}</span></td><td>${sevWord(t.s)}</td><td>${t.app}</td><td class="n">${fn(t.n * K)}</td><td>${pill(t.action)}</td></tr>`).join('') : emptyRow(5);
   const by = {}; rows.forEach(t => by[t.app] = (by[t.app] || 0) + t.n);
   const alerted = rows.filter(t => t.action === 'alert').reduce((s, t) => s + t.n, 0), all = rows.reduce((s, t) => s + t.n, 0) || 1;
-  return card('bug', '#5a1f33', '#ff9db0', 'Threat activity', 'Top threats by count', '', `<table class="t"><thead><tr><th>Threat</th><th>Severity</th><th>Application</th><th class="n">Count</th><th>Action</th></tr></thead><tbody>${body}</tbody></table>`)
-    + card('apps', '#203a5c', '#9cc8ff', 'Threats by application', 'Where threats travel', '', `${bars(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([a, n]) => [a, n, fn(n * K), RISK[a] >= 5 ? 'var(--c5)' : RISK[a] >= 4 ? 'var(--c4)' : 'var(--c3)']))}
-      <div class="note">${Math.round(alerted / all * 100)}% of these threats were only <b>alerted</b>: logged, but the traffic went through. Stricter Security profiles would block them.</div>
+  return card('bug', '#5a1f33', '#ff9db0', `${Math.round(alerted / all * 100)}% of threats were only logged, not blocked`, 'Threat activity · top threats by count', '', `<table class="t"><thead><tr><th>Threat</th><th>Severity</th><th>Application</th><th class="n">Count</th><th>Action</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('apps', '#203a5c', '#9cc8ff', 'Threats by application', 'Where threats travel', '', `${bars(Object.entries(by).sort((a, b) => b[1] - a[1]).map(([a, n]) => [a, n, fn(n * K), RISK[a] >= 5 ? 'var(--c5)' : '#5d7a99']))}
+      <div class="note">“Alert” means the firewall logged the threat but let the traffic through. Switching Security profile actions to reset-both or drop would block them.</div>
       <div class="foot"><span>Profiles: Anti-Spyware, Vulnerability, Antivirus</span><button data-act="toast" data-arg="Security profiles are outside the scope of this prototype">Review profiles ›</button></div>`);
 }
 function lowerBlocked() {
   const K = k(), rows = BLOCKED.filter(pass);
   const body = rows.length ? rows.map(b => `<tr data-act="toast" data-arg="Log drill-down is outside the scope of this prototype" tabindex="0"><td class="nm">${b.what}</td><td>${b.type}</td><td>${b.rule}</td><td class="n">${fn(b.n * K)}</td></tr>`).join('') : emptyRow(4);
   const t = {}; rows.forEach(b => t[b.type] = (t[b.type] || 0) + b.n);
-  return card('block', '#1d4a3a', '#7ff0be', 'Blocked activity', 'What the firewall stopped', '', `<table class="t"><thead><tr><th>Blocked</th><th>Type</th><th>Rule or profile</th><th class="n">Count</th></tr></thead><tbody>${body}</tbody></table>`)
-    + card('shield', '#203a5c', '#9cc8ff', 'Blocked by type', 'Applications, threats, URLs', '', `${bars(Object.entries(t).map(([l, n]) => [l, n, fn(n * K)]), 'var(--mint)')}<div class="note" style="border-color:rgba(62,230,160,.4);background:rgba(20,80,55,.25);color:#bdf3da">Blocked is good news: policy worked. Use this tab to check nothing business-critical is blocked by mistake.</div>`);
+  return card('block', '#1d4a3a', '#7ff0be', `${fn(rows.reduce((t, b) => t + b.n, 0) * K)} blocked: policy is working`, 'Blocked activity · what the firewall stopped', '', `<table class="t"><thead><tr><th>Blocked</th><th>Type</th><th>Rule or profile</th><th class="n">Count</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('shield', '#203a5c', '#9cc8ff', 'Blocked by type', 'Applications, threats, URLs', '', `${bars(Object.entries(t).map(([l, n]) => [l, n, fn(n * K)]), '#5d7a99')}<div class="note" style="border-color:rgba(62,230,160,.4);background:rgba(20,80,55,.25);color:#bdf3da">Blocked is good news: policy worked. Use this tab to check nothing business-critical is blocked by mistake.</div>`);
 }
 function lowerTunnels() {
   const K = k();
   const body = TUNNELS.map(([n, t, gb, s, on]) => `<tr tabindex="0" data-act="toast" data-arg="Tunnel details are outside the scope of this prototype"><td class="nm">${n}</td><td>${t}</td><td class="n">${fb(gb * K)}</td><td class="n">${fn(s * K)}</td><td>${on ? '<span class="pillst" style="color:#9ff0cb;border-color:rgba(62,230,160,.5)">Inspected</span>' : '<span class="pillst" style="color:#f5d98a;border-color:rgba(245,194,66,.5)">Not inspected</span>'}</td></tr>`).join('');
-  return card('tunnel', '#203a5c', '#9cc8ff', 'Tunnel activity', 'IPSec, GRE and VXLAN tunnels through the firewall', '', `<table class="t"><thead><tr><th>Tunnel</th><th>Type</th><th class="n">Bytes</th><th class="n">Sessions</th><th>Content inspection</th></tr></thead><tbody>${body}</tbody></table>`)
-    + card('shield', '#5a4416', '#f5d98a', 'Tunnel inspection', '2 of 3 tunnels inspected', '', `${bars([['Inspected', 2, '2'], ['Not inspected', 1, '1', 'var(--c3)']], 'var(--mint)')}<div class="note">Traffic inside an uninspected tunnel is invisible to threat prevention.</div><div class="act" style="margin-top:0"><button class="go" data-act="toast" data-arg="Inspection policy for cloud-overlay added to candidate config (prototype)"><i>${ICON.shield}</i>Enable inspection for cloud-overlay</button></div>`);
+  return card('tunnel', '#203a5c', '#9cc8ff', '1 of 3 tunnels is not inspected', 'Tunnel activity · IPSec, GRE and VXLAN', '', `<table class="t"><thead><tr><th>Tunnel</th><th>Type</th><th class="n">Bytes</th><th class="n">Sessions</th><th>Content inspection</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('shield', '#5a4416', '#f5d98a', 'Tunnel inspection', '2 of 3 tunnels inspected', '', `${bars([['Inspected', 2, '2'], ['Not inspected', 1, '1', 'var(--c3)']], '#5d7a99')}<div class="note">Traffic inside an uninspected tunnel is invisible to threat prevention.</div><div class="act" style="margin-top:0"><button class="go" data-act="toast" data-arg="Inspection policy for cloud-overlay added to candidate config (prototype)"><i>${ICON.shield}</i>Enable inspection for cloud-overlay</button></div>`);
 }
 function lowerGP() {
   const d = DEV[S.dev][1];
   const body = GATEWAYS.map(([g, r, u, l]) => `<tr tabindex="0" data-act="toast" data-arg="Gateway details are outside the scope of this prototype"><td class="nm">${g}</td><td>${r}</td><td class="n">${Math.round(u * d)}</td><td class="n" style="${l > 100 ? 'color:#f5d98a;font-weight:700' : ''}">${l} ms</td></tr>`).join('');
-  return card('globe', '#203a5c', '#9cc8ff', 'GlobalProtect gateways', 'Remote users by gateway', '', `<table class="t"><thead><tr><th>Gateway</th><th>Region</th><th class="n">Users</th><th class="n">Avg latency</th></tr></thead><tbody>${body}</tbody></table>`)
-    + card('user', '#1d4a3a', '#7ff0be', 'Connection method', 'How remote users connect', '', `${bars([['Always-on', 318 * d, String(Math.round(318 * d))], ['On-demand', 94 * d, String(Math.round(94 * d))]], 'var(--blue)')}<div class="note" style="border-color:rgba(62,230,160,.4);background:rgba(20,80,55,.25);color:#bdf3da">Remote users are identified: User-ID works for GlobalProtect. The gap in finding 1 is the office network.</div>`);
+  return card('globe', '#203a5c', '#9cc8ff', 'One gateway is slow: gw-singapore, 140 ms', 'GlobalProtect · remote users by gateway', '', `<table class="t"><thead><tr><th>Gateway</th><th>Region</th><th class="n">Users</th><th class="n">Avg latency</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('user', '#1d4a3a', '#7ff0be', 'Connection method', 'How remote users connect', '', `${bars([['Always-on', 318 * d, String(Math.round(318 * d))], ['On-demand', 94 * d, String(Math.round(94 * d))]], '#5d7a99')}<div class="note" style="border-color:rgba(62,230,160,.4);background:rgba(20,80,55,.25);color:#bdf3da">Remote users are identified: User-ID works for GlobalProtect. The gap in finding 1 is the office network.</div>`);
 }
 function lowerSSL() {
   const K = k();
   const body = SSL.map(([d, r, gb]) => `<tr tabindex="0" data-act="toast" data-arg="Decryption policy is outside the scope of this prototype"><td class="nm">${d}</td><td>${r}</td><td class="n">${fb(gb * K)}</td></tr>`).join('');
-  return card('lock', '#5a4416', '#f5d98a', 'Traffic not decrypted', 'Encrypted traffic the firewall can’t look inside', '', `<table class="t"><thead><tr><th>Destination</th><th>Reason</th><th class="n">Bytes</th></tr></thead><tbody>${body}</tbody></table>`)
-    + card('lock', '#203a5c', '#9cc8ff', 'Decryption coverage', 'Share of SSL/TLS traffic', '', `${bars([['Decrypted', 62, '62%', 'var(--mint)'], ["Can't decrypt", 23, '23%', 'var(--c3)'], ['Excluded by policy', 15, '15%', '#5d7a99']])}<div class="note">Threats can hide in the 38% the firewall can’t see inside. Privacy exclusions are expected; technical failures are worth fixing.</div>`);
+  return card('lock', '#5a4416', '#f5d98a', '38% of encrypted traffic isn’t inspected', 'SSL · traffic not decrypted', '', `<table class="t"><thead><tr><th>Destination</th><th>Reason</th><th class="n">Bytes</th></tr></thead><tbody>${body}</tbody></table>`)
+    + card('lock', '#203a5c', '#9cc8ff', 'Decryption coverage', 'Share of SSL/TLS traffic', '', `${bars([['Decrypted', 62, '62%', '#5d7a99'], ["Can't decrypt", 23, '23%', 'var(--c3)'], ['Excluded by policy', 15, '15%', '#5d7a99']])}<div class="note">Threats can hide in the 38% the firewall can’t see inside. Privacy exclusions are expected; technical failures are worth fixing.</div>`);
 }
 const LOWER = { network: lowerNetwork, threats: lowerThreats, blocked: lowerBlocked, tunnels: lowerTunnels, gp: lowerGP, ssl: lowerSSL };
 
@@ -481,7 +467,7 @@ document.addEventListener('keydown', e => {
     if ($('#xpanel').classList.contains('open')) panel(false);
     return;
   }
-  const row = e.target.closest('tr[data-act], .gz');
+  const row = e.target.closest('tr[data-act], .bb');
   if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); row.click(); }
   const tab = e.target.closest('[role=tab]');
   if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
