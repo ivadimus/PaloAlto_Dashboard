@@ -371,3 +371,16 @@ body.xopen .xtab{right:480px}
 .fgrp{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;font-weight:700;color:var(--mu);margin:4px 0 -6px}
 .fi.crit{background:linear-gradient(160deg,rgba(110,28,52,.55),rgba(40,16,30,.35));border-color:rgba(255,90,120,.55)}
 .fi.top{border-color:var(--bd)}.fi.crit.top{border-color:rgba(255,90,120,.55)}
+/* narrower risk panel; bands: number in the block, name below; alert pinned to the bottom */
+.drawer.left{width:360px}
+.drawer.left .db{display:flex;flex-direction:column;gap:20px;flex:1}
+.drawer.left .alertrow{margin-top:auto;grid-template-columns:1fr 64px auto}
+.drawer.left .alertrow input[type=number]{width:64px}
+.mix div{grid-template-columns:76px 1fr}
+.bandrow2{gap:6px}
+.bandrow2 span{background:none;padding:0;opacity:1;display:grid;gap:6px}
+.bandrow2 b{background:var(--c);color:#081325;border-radius:6px;padding:7px 0;font-size:15px;font-weight:800;opacity:.5}
+.bandrow2 small{color:var(--mu);font-size:12px;font-weight:600}
+.bandrow2 span.on{box-shadow:none}
+.bandrow2 span.on b{opacity:1;box-shadow:0 0 0 2px #fff}
+.bandrow2 span.on small{color:#fff}
