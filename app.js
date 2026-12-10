@@ -311,9 +311,14 @@ function findingsDrawer() {
   const list = LAB() ? LAB_FINDINGS : FINDINGS, rows = list.filter(f => !S.fsev || f[0] === S.fsev);
   const seg = [[0, 'All ' + list.length], [5, 'Critical'], [4, 'High'], [3, 'Medium']].filter(([s]) => !s || list.some(f => f[0] === s))
     .map(([s, l]) => `<button aria-pressed="${S.fsev === s}" data-act="fsev" data-arg="${s}">${l}${s ? ' ' + list.filter(f => f[0] === s).length : ''}</button>`).join('');
-  openDrawer('All findings', `<p style="margin:0;color:#c3cdd8">Ranked by severity, then scale. The top three are pinned as cards on the dashboard. Related events are grouped into one finding.</p>
+  openDrawer('All findings', `<p style="margin:0;color:#c3cdd8">Ranked by severity, then scale. Related events are grouped into one finding.</p>
     <div class="fseg" role="group" aria-label="Severity">${seg}</div>
-    <div class="flist">${rows.map(f => { const i = FINDINGS.indexOf(f); return `<div class="fi${i < 3 ? ' top' : ''}">${sevWord(f[0])}<div class="ft"><b title="${f[1]}">${f[1]}</b><small title="${f[2]}">${i < 3 ? '<em class="pinned">On dashboard</em>' : ''}${f[2]}</small></div><button class="btn sm" data-act="${f[4]}" data-arg="${f[5]}">${f[3]}</button></div>`; }).join('')}</div>`,
+    ${(() => {
+      const row = f => { const n = FINDINGS.indexOf(f); return `<div class="fi${f[0] === 5 ? ' crit' : ''}">${sevWord(f[0])}<div class="ft"><b title="${f[1]}">${f[1]}</b><small title="${f[2]}">${f[2]}</small></div><button class="btn sm" data-act="${f[4]}" data-arg="${f[5]}">${f[3]}</button></div>`; };
+      const top = rows.filter(f => FINDINGS.indexOf(f) < 3), rest = rows.filter(f => FINDINGS.indexOf(f) >= 3);
+      return (top.length ? `<div class="fgrp">On your dashboard · ${top.length}</div><div class="flist">${top.map(row).join('')}</div>` : '')
+        + (rest.length ? `<div class="fgrp">More findings · ${rest.length}</div><div class="flist">${rest.map(row).join('')}</div>` : '');
+    })()}`,
     '');
 }
 function render() { renderMenus(); renderTabs(); renderChips(); renderAttn(); renderFindings(); renderLower(); placePins(); }
