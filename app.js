@@ -313,8 +313,8 @@ function findingsDrawer() {
     .map(([s, l]) => `<button aria-pressed="${S.fsev === s}" data-act="fsev" data-arg="${s}">${l}${s ? ' ' + list.filter(f => f[0] === s).length : ''}</button>`).join('');
   openDrawer('All findings', `<p style="margin:0;color:#c3cdd8">Ranked by severity, then scale. The top three are pinned as cards on the dashboard. Related events are grouped into one finding.</p>
     <div class="fseg" role="group" aria-label="Severity">${seg}</div>
-    <div class="flist">${rows.map(f => { const i = FINDINGS.indexOf(f); return `<div class="fi${i < 3 ? ' top' : ''}">${sevWord(f[0])}<div><b>${f[1]}</b><small>${f[2]}${i < 3 ? ' · on dashboard' : ''}</small></div><button class="btn sm" data-act="${f[4]}" data-arg="${f[5]}">${f[3]}</button></div>`; }).join('')}</div>`,
-    `<button class="btn" data-act="close">Close</button>`);
+    <div class="flist">${rows.map(f => { const i = FINDINGS.indexOf(f); return `<div class="fi${i < 3 ? ' top' : ''}">${sevWord(f[0])}<div class="ft"><b title="${f[1]}">${f[1]}</b><small title="${f[2]}">${i < 3 ? '<em class="pinned">On dashboard</em>' : ''}${f[2]}</small></div><button class="btn sm" data-act="${f[4]}" data-arg="${f[5]}">${f[3]}</button></div>`; }).join('')}</div>`,
+    '');
 }
 function render() { renderMenus(); renderTabs(); renderChips(); renderAttn(); renderFindings(); renderLower(); placePins(); }
 
@@ -323,7 +323,7 @@ let lastFocus;
 function openDrawer(title, body, foot) {
   lastFocus = document.activeElement;
   $('#dTitle').textContent = title; $('#dBody').innerHTML = body; $('#dFoot').innerHTML = foot;
-  $('#drawer').classList.add('open'); $('#scrim').classList.add('open');
+  $('#dFoot').hidden = !foot; $('#drawer').classList.add('open'); $('#scrim').classList.add('open');
   setTimeout(() => { ($('#dBody input, #dBody select, #dBody button') || $('#dClose')).focus({ preventScroll: true }); $('#dBody').scrollTop = 0; }, 50);
 }
 function closeDrawer() { $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); lastFocus && lastFocus.focus && lastFocus.focus(); }
