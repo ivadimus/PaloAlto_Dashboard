@@ -367,3 +367,4 @@ body.xopen .xtab{right:480px}
 .bandrow2 span{border-radius:6px;padding:7px 0;text-align:center;background:var(--c);color:#081325;opacity:.55}
 .bandrow2 span.on{opacity:1;box-shadow:0 0 0 2px #fff}
 .bandrow2 b{display:block;font-size:11.5px;font-weight:700}.bandrow2 small{font-size:10.5px;font-weight:600}
+.stage{scrollbar-width:none}.stage::-webkit-scrollbar{display:none}
