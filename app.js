@@ -382,12 +382,15 @@ function placePins() {
 let activePin = 0;
 function setExplain(on) {
   document.body.classList.toggle('explain', on);
-  $('#bExplain').setAttribute('aria-pressed', on);
   panel(on);
   if (!on) { activePin = 0; $$('.xi.hl').forEach(e => e.classList.remove('hl')); }
   placePins(); markPins();
 }
-function panel(open) { $('#xpanel').classList.toggle('open', open); $('#xtab').classList.toggle('hidden', open); document.body.classList.toggle('xopen', open); setTimeout(placePins, 260); }
+function panel(open) {
+  $('#xpanel').classList.toggle('open', open); $('#xtab').setAttribute('aria-expanded', open); document.body.classList.toggle('xopen', open);
+  if (!open && document.body.classList.contains('explain')) { document.body.classList.remove('explain'); activePin = 0; $$('.xi.hl').forEach(e => e.classList.remove('hl')); }
+  setTimeout(placePins, 260);
+}
 function markPins() { $$('.pin').forEach(p => p.classList.toggle('active', +(p.dataset.pin || p.dataset.arg) === activePin)); }
 function focusPin(n) {
   if (!document.body.classList.contains('explain')) setExplain(true);
@@ -464,7 +467,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if ($('.menu.open')) return closeMenus();
     if ($('#drawer').classList.contains('open')) return closeDrawer();
-    if ($('#xpanel').classList.contains('open')) panel(false);
+    if ($('#xpanel').classList.contains('open')) setExplain(false);
     return;
   }
   const row = e.target.closest('tr[data-act], .bb');
@@ -477,9 +480,8 @@ document.addEventListener('keydown', e => {
 });
 $('#bBefore').onclick = () => setView('before');
 $('#bAfter').onclick = () => setView('after');
-$('#bExplain').onclick = () => setExplain(!document.body.classList.contains('explain'));
-$('#xClose').onclick = () => panel(false);
-$('#xtab').onclick = () => panel(true);
+$('#xClose').onclick = () => setExplain(false);
+$('#xtab').onclick = () => setExplain(!document.body.classList.contains('explain'));
 $('#bExpand').onclick = e => { e.stopPropagation(); const o = $('#flyout').classList.toggle('open'); $('#bExpand').setAttribute('aria-expanded', o); };
 $('#dClose').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
 $$('#shot .pin').forEach(p => p.addEventListener('click', () => focusPin(+p.dataset.pin)));

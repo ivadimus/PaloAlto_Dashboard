@@ -357,3 +357,9 @@ body.intro .bv span,body.intro .ab{opacity:0;animation:fadein .4s 2.5s forwards}
 .rr2 .spk svg{height:58px}.rr2 .spk small{font-size:11.5px;margin-top:4px}
 .rr2 .drv button{grid-template-columns:20px minmax(0,1fr) 36px;gap:8px}
 .rr2{grid-template-columns:minmax(0,1fr) 158px}
+/* explanation: one always-visible side tab, rides on the panel edge when open */
+.xtab{display:flex!important;align-items:center;gap:10px;right:0;padding:20px 12px;font-size:15px;letter-spacing:.3px;border-radius:12px 0 0 12px;box-shadow:-6px 0 20px rgba(0,0,0,.35);transition:right .22s,background .15s;z-index:72}
+.xtab:hover{background:#ff8572}
+.xtab .d{writing-mode:horizontal-tb;width:22px;height:22px;border-radius:50%;background:#fff;color:var(--pin);font:700 12px/22px Inter;text-align:center}
+body.xopen .xtab{right:480px}
+.stage{right:48px}body.xopen .stage{right:528px}.xtab{width:48px;justify-content:center}

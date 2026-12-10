@@ -18,7 +18,7 @@
     <button id="bBefore" aria-pressed="false">Before</button>
     <button id="bAfter" aria-pressed="true">After</button>
   </div>
-  <button class="xbtn" id="bExplain" aria-pressed="false" aria-controls="xpanel"><span class="d">8</span>Explanation</button>
+  <span style="width:1px"></span>
 </header>
 
 <main class="stage" id="stage">
@@ -118,7 +118,7 @@
 </aside>
 
 <!-- explanation -->
-<button class="xtab" id="xtab">Explanation</button>
+<button class="xtab" id="xtab" aria-controls="xpanel" aria-expanded="false"><span class="d">8</span>Explanation</button>
 <aside class="xpanel" id="xpanel" aria-label="Explanation of the redesign">
   <div class="dh"><h2>What changed and why</h2><button class="x" id="xClose" aria-label="Close explanation">×</button></div>
   <div class="db" id="xBody">
