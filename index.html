@@ -175,6 +175,16 @@
       <dt>Color</dt><dd>Gray by default, bright color only where action is needed (Critical and High). Every widget title states its conclusion, e.g. “3 critical apps carry 436 GB”, not just “Application usage” (Storytelling with Data).</dd></dl>
       <div class="mv"><b>Kept in place:</b> same tabs, same order; restyled.</div></div>
 
+    <h3>Design review: mentor feedback and what I changed</h3>
+    <p class="small">After the first version I ran a review with a data-visualization mentor (principles from <i>Storytelling with Data</i>). Each point below: the feedback, my decision, and why.</p>
+    <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
+      <tr><td><b>Replace the speedometer with a linear scale.</b> The eye compares length more accurately than angle.</td><td><b>Accepted.</b> Linear 0–5 scale with the usual level (2.8) and “now” (3.6) on one axis, so the gap is visible at once. It also made the risk card narrower. Kept the one-time animation. Backed by Cleveland &amp; McGill’s perception ranking.</td></tr>
+      <tr><td><b>Replace the treemap with sorted bars.</b> Areas are hard to compare; labels get cut.</td><td><b>Accepted.</b> Category bars, sorted, label and value at the bar. Still clickable as a filter.</td></tr>
+      <tr><td><b>Use a conclusion as the title, not a name.</b></td><td><b>Accepted.</b> “Risk is 0.8 above usual since 05:00”, “3 critical-risk apps carry 436 GB”, “99% of traffic has no user”. The old widget name moved to a gray subtitle so admins still find it.</td></tr>
+      <tr><td><b>Gray by default, one bright color for what needs action.</b></td><td><b>Partly accepted.</b> Neutral bars, tab rings and Medium/Low badges went gray. Critical and High keep their color, because severity is the core of a security tool and admins scan for it. Motion follows the same rule: only critical items pulse, once.</td></tr>
+    </tbody></table>
+    <p class="small">What I took from it: the first version explained the data well but still asked the user to compare and conclude. The review moved more of that work onto the screen.</p>
+
     <h3>What I deliberately kept</h3>
     <ul>
       <li>The information architecture: the same six activity tabs, global filters, color-by-risk, the same widgets in the same order. Admins keep their mental map.</li>

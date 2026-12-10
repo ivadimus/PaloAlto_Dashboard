@@ -13,6 +13,9 @@ A working prototype of a redesigned **Application Command Center (ACC)** for Pal
 ## Idea
 The old ACC shows *what is happening* and leaves the analysis to the admin. The redesign keeps the same tabs and widgets and adds two answers on top: **is this bad?** and **what should I do?** Visual language follows Cortex Cloud Command Center 2.0.
 
+## Design review
+Mentor feedback (Storytelling with Data principles) and decisions are in the Explanation panel: linear risk scale instead of a gauge, sorted category bars instead of a treemap, conclusion headlines, gray by default with color only for Critical and High.
+
 ## Data
 Network tab traffic, threat and user numbers come from the original ACC screenshot in the PAN-OS docs. Everything else is illustrative. Concept work, not affiliated with Palo Alto Networks.
 
