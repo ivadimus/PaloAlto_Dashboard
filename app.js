@@ -320,10 +320,15 @@ function render() { renderMenus(); renderTabs(); renderChips(); renderAttn(); re
 /* ---------------- drawer ---------------- */
 let lastFocus;
 function openDrawer(title, body, foot, side) {
-  $('#drawer').classList.toggle('left', side === 'left'); $('#drawer').classList.toggle('plain', side === 'left');
+  const d = $('#drawer'), left = side === 'left';
+  if (d.classList.contains('left') !== left) {   // switch sides off-screen, without animating across the page
+    d.classList.remove('open'); d.style.transition = 'none';
+    d.classList.toggle('left', left); d.classList.toggle('plain', left);
+    void d.offsetWidth; d.style.transition = '';
+  }
   lastFocus = document.activeElement;
   $('#dTitle').textContent = title; $('#dBody').innerHTML = body; $('#dFoot').innerHTML = foot;
-  $('#dFoot').hidden = !foot; $('#drawer').classList.add('open'); $('#scrim').classList.add('open');
+  $('#dFoot').hidden = !foot; $('#scrim').classList.add('open'); requestAnimationFrame(() => d.classList.add('open'));
   setTimeout(() => { ($('#dBody input, #dBody select, #dBody button') || $('#dClose')).focus({ preventScroll: true }); $('#dBody').scrollTop = 0; }, 50);
 }
 function closeDrawer() { $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); lastFocus && lastFocus.focus && lastFocus.focus(); }
