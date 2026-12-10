@@ -327,3 +327,23 @@ body.intro .bv span,body.intro .ab{opacity:0;animation:fadein .4s 2.5s forwards}
 .fi{grid-template-columns:84px minmax(0,1fr) 140px}
 .fi .rk{width:84px}.fi .btn.sm{width:140px}
 .pinned{margin:0 6px 0 0;vertical-align:0}
+/* left drawer (opens next to the risk card) */
+.drawer.left{right:auto;left:0;border-left:0;border-right:1px solid var(--bd);transform:translateX(-100%);width:440px;box-shadow:20px 0 50px rgba(0,0,0,.5)}
+.drawer.left.open{transform:none}
+.drawer.plain .dh{border-bottom:0;padding-bottom:4px}
+.drawer.plain .db{gap:18px}
+.rlead{margin:0;color:#c3cdd8;font-size:14px;line-height:1.5}
+.rkv{grid-template-columns:80px 1fr;gap:8px 12px}
+.mix{display:grid;gap:14px}
+.mix div{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:12px}
+.mix b{font:600 32px/1 Figtree,Inter;color:#fff;font-variant-numeric:tabular-nums}
+.mix span{color:#fff;font-weight:600;font-size:14px}.mix small{display:block;color:var(--mu);font-weight:400;font-size:12px;margin-top:2px}
+.alertrow{display:grid;grid-template-columns:1fr 72px auto;gap:12px;align-items:center;border:1px solid var(--bd);border-radius:10px;padding:12px 14px;cursor:pointer}
+.alertrow b{display:block;color:#fff}.alertrow small{color:var(--mu);font-size:12px}
+.alertrow input[type=number]{width:72px;background:#0a1428;border:1px solid var(--bd);border-radius:8px;color:#fff;padding:7px 8px;font:inherit;font-size:14px}
+.sw{position:relative;width:40px;height:22px}.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:11px;background:rgba(255,255,255,.18);transition:.15s;pointer-events:none}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+i{background:var(--mint)}.sw input:checked+i::after{transform:translateX(18px)}
+.sw input:focus-visible+i{outline:2px solid var(--blue);outline-offset:2px}
+.drawer .dh .x{font-size:30px;font-weight:300;color:#dfe6ee}

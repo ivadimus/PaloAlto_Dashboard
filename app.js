@@ -295,17 +295,16 @@ function renderAttn() {
   $('#bCollapse').innerHTML = S.collapsed ? `<span style="color:var(--c4);font-weight:700">Risk 3.6</span> Expand <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>` : `Collapse <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 8l4-4 4 4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>`;
 }
 function riskDrawer() {
-  openDrawer('How the risk index is calculated', `
-    <p style="margin:0;color:#c3cdd8">One number for “how risky is my network right now”, on a 0–5 scale. It is a reading, not a setting: it moves when traffic, threats or user coverage change.</p>
-    <dl class="kv"><dt>Now</dt><dd><b style="color:var(--c4)">3.6 · Elevated</b></dd><dt>Usual level</dt><dd>2.8 (median of the last 30 days, same hour)</dd><dt>Change</dt><dd>▲ 0.8, rising since 05:00</dd></dl>
-    <div class="fld"><label>What goes into it</label><div class="flist">
-      <div class="fi"><span class="rk rk4">40%</span><div><b>Application risk</b><small>Traffic-weighted risk of the apps in use (1–5)</small></div><span></span></div>
-      <div class="fi"><span class="rk rk4">35%</span><div><b>Threat activity</b><small>Threats per GB, weighted by severity and action (alerted counts more than blocked)</small></div><span></span></div>
-      <div class="fi"><span class="rk rk4">25%</span><div><b>Visibility gaps</b><small>Share of traffic with no user or not decrypted</small></div><span></span></div></div></div>
-    <div class="fld"><label>Bands</label><div class="bandrow"><span style="background:#4cc38a">Low</span><span style="background:#9ccf5a">Guarded</span><span style="background:#f5c242">Moderate</span><span style="background:#ff8a3d">Elevated</span><span style="background:#ff4d6a">Critical</span></div></div>
-    <div class="fld"><label for="thr">Notify me when the index is above</label><div style="display:flex;gap:8px"><input id="thr" type="number" min="1" max="5" step=".1" value="4.0" style="width:90px"><select style="flex:1"><option>Email and Panorama alert</option><option>Panorama alert only</option><option>Syslog / SIEM</option></select></div></div>
-    <p class="small" style="margin:0;color:var(--mu)">Weights and baseline are a proposal for this concept, to validate with the threat research team.</p>`,
-    `<button class="btn" data-act="close">Close</button><button class="btn p" data-act="saveThr">Save alert</button>`);
+  openDrawer('Risk index', `
+    <p class="rlead">How risky your network is right now, from 0 to 5. It updates by itself as traffic and threats change.</p>
+    <dl class="kv rkv"><dt>Now</dt><dd><b style="color:var(--c4)">3.6 · Elevated</b></dd><dt>Usual</dt><dd>2.8 · 30-day median</dd><dt>Change</dt><dd>▲ 0.8 since 05:00</dd></dl>
+    <div class="mix">
+      <div><b>40%</b><span>Application risk<small>How risky the apps in use are</small></span></div>
+      <div><b>35%</b><span>Threats<small>How many, how severe, blocked or not</small></span></div>
+      <div><b>25%</b><span>Blind spots<small>Traffic with no user or not decrypted</small></span></div>
+    </div>
+    <label class="alertrow"><span><b>Alert me</b><small>when the index goes above</small></span><input id="thr" type="number" min="1" max="5" step=".1" value="${S.thr || '4.0'}"><span class="sw"><input type="checkbox" id="alertOn" data-act="alertToggle" ${S.alertOn ? 'checked' : ''}><i></i></span></label>`,
+    '', 'left');
 }
 function findingsDrawer() {
   const list = LAB() ? LAB_FINDINGS : FINDINGS, rows = list.filter(f => !S.fsev || f[0] === S.fsev);
@@ -320,7 +319,8 @@ function render() { renderMenus(); renderTabs(); renderChips(); renderAttn(); re
 
 /* ---------------- drawer ---------------- */
 let lastFocus;
-function openDrawer(title, body, foot) {
+function openDrawer(title, body, foot, side) {
+  $('#drawer').classList.toggle('left', side === 'left'); $('#drawer').classList.toggle('plain', side === 'left');
   lastFocus = document.activeElement;
   $('#dTitle').textContent = title; $('#dBody').innerHTML = body; $('#dFoot').innerHTML = foot;
   $('#dFoot').hidden = !foot; $('#drawer').classList.add('open'); $('#scrim').classList.add('open');
@@ -444,7 +444,7 @@ const A = {
   thrd: i => threatDrawer(+i),
   close: () => closeDrawer(),
   risk: () => riskDrawer(),
-  saveThr: () => { const v = ($('#thr') || {}).value || '4.0'; closeDrawer(); toast(`You’ll be notified when the risk index goes above ${v}`); },
+  alertToggle: () => { S.alertOn = $('#alertOn').checked; S.thr = $('#thr').value || '4.0'; toast(S.alertOn ? `Alert on: you’ll get an email when the index goes above ${S.thr}` : 'Alert off'); },
   allf: s => { S.fsev = +s || 0; findingsDrawer(); },
   fsev: s => { S.fsev = +s; findingsDrawer(); },
   collapse: () => { S.collapsed = !S.collapsed; try { localStorage.setItem('acc-attn', S.collapsed ? '1' : '0'); } catch (e) {} render(); },
