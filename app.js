@@ -307,19 +307,30 @@ function riskDrawer() {
     <label class="alertrow"><span><b>Alert me</b><small>when the index goes above</small></span><input id="thr" type="number" min="1" max="5" step=".1" value="${S.thr || '4.0'}"><span class="sw"><input type="checkbox" id="alertOn" data-act="alertToggle" ${S.alertOn ? 'checked' : ''}><i></i></span></label>`,
     '', 'left');
 }
-function findingsDrawer() {
+const SHORT = { 'Create blocking rule': 'Block apps', 'Investigate threats': 'Investigate', 'Review threat': 'Review', 'Open GlobalProtect': 'Open GP' };
+function findingsList() {
   const list = LAB() ? LAB_FINDINGS : FINDINGS, rows = list.filter(f => !S.fsev || f[0] === S.fsev);
+  const row = f => `<div class="fi${f[0] === 5 ? ' crit' : ''}">${sevWord(f[0])}<div class="ft"><b title="${f[1]}">${f[1]}</b><small title="${f[2]}">${f[2]}</small></div><button class="btn sm" data-act="${f[4]}" data-arg="${f[5]}" title="${f[3]}">${SHORT[f[3]] || f[3]}</button></div>`;
+  const top = rows.filter(f => FINDINGS.indexOf(f) < 3), rest = rows.filter(f => FINDINGS.indexOf(f) >= 3);
+  return (top.length ? `<div class="fgrp">On your dashboard · ${top.length}</div><div class="flist">${top.map(row).join('')}</div>` : '')
+    + (rest.length ? `<div class="fgrp">More findings · ${rest.length}</div><div class="flist">${rest.map(row).join('')}</div>` : '');
+}
+function moveInd(animate) {
+  const seg = $('.fseg'); if (!seg) return;
+  const b = seg.querySelector('[aria-pressed="true"]'), ind = seg.querySelector('.ind');
+  if (!b || !ind) return;
+  if (!animate) ind.style.transition = 'none';
+  ind.style.left = b.offsetLeft + 'px'; ind.style.width = b.offsetWidth + 'px';
+  if (!animate) { void ind.offsetWidth; ind.style.transition = ''; }
+}
+function findingsDrawer() {
+  const list = LAB() ? LAB_FINDINGS : FINDINGS;
   const seg = [[0, 'All ' + list.length], [5, 'Critical'], [4, 'High'], [3, 'Medium']].filter(([s]) => !s || list.some(f => f[0] === s))
     .map(([s, l]) => `<button aria-pressed="${S.fsev === s}" data-act="fsev" data-arg="${s}">${l}${s ? ' ' + list.filter(f => f[0] === s).length : ''}</button>`).join('');
   openDrawer('All findings', `<p style="margin:0;color:#c3cdd8">Ranked by severity, then scale. Related events are grouped into one finding.</p>
-    <div class="fseg" role="group" aria-label="Severity">${seg}</div>
-    ${(() => {
-      const row = f => { const n = FINDINGS.indexOf(f); return `<div class="fi${f[0] === 5 ? ' crit' : ''}">${sevWord(f[0])}<div class="ft"><b title="${f[1]}">${f[1]}</b><small title="${f[2]}">${f[2]}</small></div><button class="btn sm" data-act="${f[4]}" data-arg="${f[5]}">${f[3]}</button></div>`; };
-      const top = rows.filter(f => FINDINGS.indexOf(f) < 3), rest = rows.filter(f => FINDINGS.indexOf(f) >= 3);
-      return (top.length ? `<div class="fgrp">On your dashboard · ${top.length}</div><div class="flist">${top.map(row).join('')}</div>` : '')
-        + (rest.length ? `<div class="fgrp">More findings · ${rest.length}</div><div class="flist">${rest.map(row).join('')}</div>` : '');
-    })()}`,
-    '');
+    <div class="fseg" role="group" aria-label="Severity"><span class="ind" aria-hidden="true"></span>${seg}</div>
+    <div id="fwrap" class="fwrap">${findingsList()}</div>`, '', 'narrow');
+  requestAnimationFrame(() => moveInd(false));
 }
 function render() { renderMenus(); renderTabs(); renderChips(); renderAttn(); renderFindings(); renderLower(); placePins(); }
 
@@ -327,6 +338,7 @@ function render() { renderMenus(); renderTabs(); renderChips(); renderAttn(); re
 let lastFocus;
 function openDrawer(title, body, foot, side) {
   const d = $('#drawer'), left = side === 'left';
+  d.classList.toggle('narrow', side === 'narrow');
   if (d.classList.contains('left') !== left) {   // switch sides off-screen, without animating across the page
     d.classList.remove('open'); d.style.transition = 'none';
     d.classList.toggle('left', left); d.classList.toggle('plain', left);
@@ -460,7 +472,12 @@ const A = {
   risk: () => riskDrawer(),
   alertToggle: () => { S.alertOn = $('#alertOn').checked; S.thr = $('#thr').value || '4.0'; toast(S.alertOn ? `Alert on: you’ll get an email when the index goes above ${S.thr}` : 'Alert off'); },
   allf: s => { S.fsev = +s || 0; findingsDrawer(); },
-  fsev: s => { S.fsev = +s; findingsDrawer(); },
+  fsev: s => {
+    S.fsev = +s;
+    $$('.fseg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.arg === S.fsev));
+    moveInd(true);
+    const w = $('#fwrap'); w.classList.add('fade'); setTimeout(() => { w.innerHTML = findingsList(); w.classList.remove('fade'); }, 120);
+  },
   collapse: () => { S.collapsed = !S.collapsed; try { localStorage.setItem('acc-attn', S.collapsed ? '1' : '0'); } catch (e) {} render(); },
   goto: arg => { const [tab, f] = arg.split('|'); closeDrawer(); S.tab = tab; if (f && !S.filters.includes(f)) S.filters.push(f); render(); $('#lower').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   pin: n => focusPin(+n)
