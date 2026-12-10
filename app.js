@@ -303,6 +303,7 @@ function riskDrawer() {
       <div><b>35%</b><span>Threats<small>How many, how severe, blocked or not</small></span></div>
       <div><b>25%</b><span>Blind spots<small>Traffic with no user or not decrypted</small></span></div>
     </div>
+    <div class="bandrow2">${[['Low', '0–1', '#4cc38a'], ['Guarded', '1–2', '#9ccf5a'], ['Moderate', '2–3', '#f5c242'], ['Elevated', '3–4', '#ff8a3d'], ['Critical', '4–5', '#ff4d6a']].map(([l, r, c]) => `<span class="${l === 'Elevated' ? 'on' : ''}" style="--c:${c}"><b>${l}</b><small>${r}</small></span>`).join('')}</div>
     <label class="alertrow"><span><b>Alert me</b><small>when the index goes above</small></span><input id="thr" type="number" min="1" max="5" step=".1" value="${S.thr || '4.0'}"><span class="sw"><input type="checkbox" id="alertOn" data-act="alertToggle" ${S.alertOn ? 'checked' : ''}><i></i></span></label>`,
     '', 'left');
 }
