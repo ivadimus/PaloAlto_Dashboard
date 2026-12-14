@@ -619,3 +619,6 @@ th.c-t button{justify-content:flex-end}
 
 /* Same colour for every domain's VS usual line: the unusual flag no longer makes Security white. */
 #domChips .chip .tr2 .odd,#sevChips .chip .tr2 .odd{color:inherit;font-weight:inherit}
+
+/* VS usual lines: plain white, regular weight, for every domain and severity (not pink, not bold). */
+#sevChips .chip .tr2 span,#domChips .chip .tr2 span,#sevChips .chip .tr2 .odd,#domChips .chip .tr2 .odd{color:#fff;font-weight:400;background:none;padding:0;border-radius:0}
