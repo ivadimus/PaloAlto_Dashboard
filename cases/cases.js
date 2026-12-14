@@ -24,7 +24,7 @@ const COUNT = { // domain -> severity -> count
 const DOMS = ['Security', 'Posture', 'Initiative'];
 const TREND = { // sample data: last 7 days, and [now − usual for this hour (30-day median), usual]
   c: [[11.5, 11.6, 11.7, 11.8, 11.8, 11.9, 12.2], [190, 12010, 11.8, 12.4]], h: [[6.6, 6.5, 6.5, 6.4, 6.4, 6.4, 6.5], [40, 6410, 6.2, 6.7]],
-  m: [[13.9, 13.8, 13.8, 13.7, 13.7, 13.6, 13.6], [-60, 13690, 13.4, 14.0]], l: [[9, 8, 8, 7, 7, 7, 7], [0, 7, 5, 10]],
+  m: [[13.9, 13.8, 13.8, 13.7, 13.7, 13.6, 13.6], [-60, 13690, 13.4, 14.0]], l: [[7, 7, 7, 7, 7, 7, 7], [0, 7, 5, 10]],
   Security: [[52, 55, 58, 60, 63, 62, 71], [19, 52, 44, 62]], Posture: [[31.6, 31.7, 31.8, 31.9, 32.0, 32.0, 32.3], [300, 32030, 31.7, 32.5]], Initiative: [[1, 1, 1, 1, 1, 1, 1], [0, 1, 0, 2]]
 };
 /* Per-domain trend (sample data): each severity's all-domain trend, split by each domain's share of that severity's count, so the parts add up to the whole. */
