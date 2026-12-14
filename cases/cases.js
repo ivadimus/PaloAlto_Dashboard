@@ -41,6 +41,11 @@ const sevTrend = id => S.dom.length && S.dom.length < DOMS.length ? sumT(S.dom.m
 const domTrend = d => S.sev.length && S.sev.length < 4 ? sumT(sevIds().map(s => TD[d][s])) : TREND[d];
 const spark = (v, b) => { const lo = Math.min(...v, b[0]), hi = Math.max(...v, b[1]), r = hi - lo || 1, Y = x => 12 - (x - lo) / r * 10;
   return `<svg class="spk" viewBox="0 0 48 14" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="48" height="14" fill="#000"/><polyline points="${v.map((x, i) => `${i * 8},${Y(x)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; };
+/* Shared scale: every sparkline shows % deviation from its own usual, on one axis (-5% to +30%), with a 0% reference line. */
+const devOf = (v, u) => v.map(x => (x / u - 1) * 100);
+const DEV_LO = -5, DEV_HI = 30;
+const sparkDev = (v, u) => { const Y = x => 12 - (Math.max(DEV_LO, Math.min(DEV_HI, x)) - DEV_LO) / (DEV_HI - DEV_LO) * 10, dv = devOf(v, u), y0 = Y(0);
+  return `<svg class="spk" viewBox="0 0 48 14" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="48" height="14" fill="#000"/><line x1="0" x2="48" y1="${y0.toFixed(2)}" y2="${y0.toFixed(2)}" stroke="rgba(255,255,255,.28)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 3"/><polyline points="${dv.map((x, i) => `${i * 8},${Y(x).toFixed(2)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; };
 const delta = ([d, u, p10, p90]) => {
   const cur = u + d, k = u >= 1000 ? 1000 : 1, odd = cur / k < p10 || cur / k > p90;
   const band = k === 1000 ? `${p10}K–${p90}K` : `${p10}–${p90}`;
@@ -117,10 +122,10 @@ function visible() {
 function renderSummary() {
   const all = !S.dom.length || S.dom.length === 3;
   $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id), [v, d] = sevTrend(id);
-    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><span class="cl2">${l}</span>${spark(v, d.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${delta(d)}</span></button>`; }).join('');
+    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><span class="cl2">${l}</span>${sparkDev(v, d[1])}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${delta(d)}</span></button>`; }).join('');
   $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity · sample data` : '';
   $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = domTrend(d);
-    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span>${spark(v, dd.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${delta(dd)}</span></button>`; }).join('');
+    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span>${sparkDev(v, dd[1])}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${delta(dd)}</span></button>`; }).join('');
   const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'), uaSec = ua.filter(x => x.dom === 'Security').length;
   $('#owner').hidden = false;
   $('#owner').classList.toggle('good', !ua.length);
