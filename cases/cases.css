@@ -712,3 +712,4 @@ th.c-t button{justify-content:flex-end}
 #domChips .chip{row-gap:0;align-content:start}
 #domChips .chip .tr2{margin-top:-2px;line-height:1.2}
 #domChips .chip .dtrack{bottom:12px}
+#domChips .chip .cl,#domChips .chip .tr2{position:relative;top:6px}
