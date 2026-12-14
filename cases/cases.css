@@ -509,3 +509,14 @@ tr.crit .sev{color:var(--c)}
 .cfx em{font-style:normal;font-size:11.5px;font-weight:700;color:#fff;background:rgba(255,77,106,.35);border-radius:6px;padding:2px 8px;white-space:nowrap}
 .cfx i{font-style:normal;font-size:11.5px;color:#ffd38a;white-space:nowrap}
 .cfb{margin-top:4px}
+
+/* Fixed columns: Case takes the remaining width, so other columns do not shift when rows change (Show them, filters, loading). */
+table:not(.mt){table-layout:fixed;width:100%}
+thead th.cb,td.cb{width:44px}
+thead th.c-score,td.c-score{width:84px}
+thead th.c-sev,td.c-sev{width:104px}
+thead th.c-status,td.c-status{width:104px}
+thead th.c-who,td.c-who{width:150px}
+thead th.c-t,td.c-t{width:104px}
+thead th.c-act,td.c-act{width:96px}
+thead th.c-name,td.c-name{width:auto}
