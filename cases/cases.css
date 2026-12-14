@@ -576,3 +576,8 @@ td.c-t{font-size:12px;vertical-align:middle}
 
 /* Consistency: no pill on any "VS usual" line, Security included, so every domain reads the same. The unusual flag stays in the tooltip only. */
 .tr2 .odd,#sevChips .chip .tr2 .odd,.s-c .tr2 .up.odd{background:none;border-radius:0;padding:0}
+
+/* Room for the case name: Actions is just the ⋯ button, so its column shrinks; Score and Severity tighten a little. Status, Assignee and Updated move right, Case gets the rest. */
+table:not(.mt) thead th.c-act,table:not(.mt) td.c-act{width:56px}
+table:not(.mt) thead th.c-score,table:not(.mt) td.c-score{width:76px}
+table:not(.mt) thead th.c-sev,table:not(.mt) td.c-sev{width:96px}
