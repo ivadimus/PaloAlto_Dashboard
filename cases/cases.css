@@ -562,3 +562,6 @@ td.c-t{font-size:12px;vertical-align:middle}
 
 /* Assign to me in rows (High, Medium, Low): white outline, matching Assign all to me. Critical keeps its red fill. */
 .c-who .btn.sm:not(.pri){border:1px solid #fff}
+
+/* Outline weight: 1px at a softer white (60%) so the white outlines read as a hairline, not a heavy frame. Applies to Assign all to me, row Assign to me and assignee pills. */
+#owner .btn:not(.pri),.c-who .btn.sm:not(.pri),.c-who .who-pill{border:1px solid rgba(255,255,255,.6)}
