@@ -1,0 +1,236 @@
+/* Cortex All Cases redesign prototype. Plain JS, no build step. */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const fmt = n => n.toLocaleString('en-US');
+const short = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'K' : String(n);
+
+/* ---------- severity scale: one order, one color, one icon ---------- */
+const SEV = [ // id, label, color, icon path
+  ['c', 'Critical', '#ff4d6a', 'M3 9l5-4 5 4M3 13l5-4 5 4'],
+  ['h', 'High', '#ff8a3d', 'M3 11l5-4 5 4'],
+  ['m', 'Medium', '#f5c242', 'M4 8h8'],
+  ['l', 'Low', '#5aa9ff', 'M3 6l5 4 5-4']
+];
+const sevOf = id => SEV.find(s => s[0] === id);
+const sevIcon = id => { const [, , c, p] = sevOf(id); return `<svg class="si" viewBox="0 0 16 16" aria-hidden="true"><path d="${p}" stroke="${c}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
+const sevTag = id => `<span class="sev" style="--c:${sevOf(id)[2]}">${sevIcon(id)}${sevOf(id)[1]}</span>`;
+
+/* counts: totals match the original screenshot (32,404). Its legend only added up to ~32,300,
+   so the remainder is shown honestly as "No severity". */
+const COUNT = { // domain -> severity -> count
+  Security: { c: 9, h: 22, m: 33, l: 7, n: 0 },
+  Posture: { c: 12205, h: 6428, m: 13599, l: 0, n: 100 },
+  Initiative: { c: 0, h: 0, m: 1, l: 0, n: 0 }
+};
+const DOMS = ['Security', 'Posture', 'Initiative'];
+
+/* ---------- sample rows (illustrative) ---------- */
+const P = ['Maya Ronen', 'Dan Levi', 'Noa Katz', 'Eli Bar'];
+const ROWS = [
+  [4211, 94, 'c', 'Phishing email leads to LSASS dump and lateral movement to FIN-DB-PROD-01', 'Security', 17, 'In progress', P[0], '10:41'],
+  [4209, 91, 'c', 'Ransomware behavior: mass file encryption on FIN-FS-02', 'Security', 9, 'New', '', '10:38'],
+  [4198, 88, 'c', 'Vulnerability CVE-2026-21345 · OpenSSL remote code execution (exploit seen in the wild)', 'Posture', 1240, 'New', '', '10:04'],
+  [4202, 86, 'h', 'C2 beaconing from MKT-LAPTOP-22 to a domain registered 2 days ago', 'Security', 6, 'New', '', '10:22'],
+  [4187, 83, 'c', 'Vulnerability CVE-2026-1187 · Chrome V8 type confusion', 'Posture', 3912, 'New', '', '10:04'],
+  [4205, 81, 'h', 'Credential stuffing against the VPN portal, 3 accounts locked', 'Security', 4, 'In progress', P[1], '09:57'],
+  [4176, 79, 'c', 'Vulnerability CVE-2026-0921 · Exchange Server privilege escalation', 'Posture', 14, 'New', '', '10:04'],
+  [4199, 77, 'h', 'Suspicious PowerShell download cradle on HR-LAPTOP-03', 'Security', 3, 'New', '', '09:40'],
+  [4166, 74, 'c', 'Vulnerability CVE-2026-0412 · Apache HTTP Server path traversal', 'Posture', 220, 'New', '', '10:04'],
+  [4190, 72, 'h', 'Impossible travel: j.cohen signed in from Tel Aviv and São Paulo within 20 min', 'Security', 2, 'New', P[2], '09:31'],
+  [4160, 70, 'h', 'S3 bucket “finance-exports” is publicly readable', 'Posture', 1, 'New', '', '08:55'],
+  [4158, 68, 'c', 'Vulnerability CVE-2025-9934 · Windows SMB client RCE', 'Posture', 7105, 'New', '', '10:04'],
+  [4183, 66, 'm', 'New admin account created outside change window on DC-01', 'Security', 1, 'In progress', P[3], '09:12'],
+  [4150, 63, 'h', 'Vulnerability CVE-2026-0077 · Fortinet SSL-VPN heap overflow', 'Posture', 2, 'New', '', '10:04'],
+  [4142, 60, 'c', 'Vulnerability CVE-2025-8820 · Log4j variant in vendor appliance', 'Posture', 31, 'New', '', '10:04'],
+  [4171, 58, 'm', 'Unsigned driver loaded on DEV-WS-118', 'Security', 1, 'New', '', '08:47'],
+  [4139, 55, 'h', 'MFA disabled for 12 privileged Okta accounts', 'Posture', 12, 'New', '', '08:30'],
+  [4133, 52, 'm', 'Vulnerability CVE-2026-0350 · 7-Zip mark-of-the-web bypass', 'Posture', 4480, 'New', '', '10:04'],
+  [4168, 49, 'm', 'Port scan from guest Wi-Fi segment', 'Security', 2, 'Resolved', P[1], '08:02'],
+  [4128, 46, 'm', 'TLS 1.0 still enabled on 38 internal web servers', 'Posture', 38, 'New', '', '07:41'],
+  [4121, 41, 'm', 'Vulnerability CVE-2025-7710 · Zoom client DLL hijack', 'Posture', 1032, 'New', '', '10:04'],
+  [4161, 38, 'l', 'EICAR test file detected on QA-VM-07', 'Security', 1, 'New', '', '07:20'],
+  [4117, null, 'm', 'Initiative: retire Windows Server 2012 hosts (Q1)', 'Initiative', 46, 'In progress', P[0], '06:58'],
+  [4110, 33, 'm', 'Vulnerability CVE-2025-6602 · Notepad++ updater', 'Posture', 615, 'New', '', '10:04'],
+  [4152, 29, 'l', 'Browser extension with broad permissions on 4 endpoints', 'Security', 4, 'New', '', '06:31']
+].map(([id, score, sev, name, dom, n, status, who, t]) => ({ id, score, sev, name, dom, n, status, who, t }));
+
+/* ---------- state ---------- */
+const S = { sev: [], dom: [], sort: ['score', -1], sel: new Set(), last7: true, notResolved: true, unassignedCrit: false, updates: 12 };
+
+/* ---------- nav ---------- */
+const NAV = ['Dashboards & Reports', 'Cases & Issues', 'Investigation & Response', 'Threat Management', 'Posture Management', 'Inventory', 'Modules', 'Agentic Assistant Hub'];
+const NI = ['M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z', 'M8 1.5l5.5 2v4c0 3.3-2.3 5.9-5.5 7-3.2-1.1-5.5-3.7-5.5-7v-4z', 'M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8zM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zm0 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'M3 2h10v12H3zM5.5 5h5M5.5 8h5M5.5 11h3', 'M2 3h5v4H2zM9 3h5v4H9zM2 9h12v4H2z', 'M8 2v12M2 8h12M4 4l8 8M12 4l-8 8', 'M8 2.5c3 0 5.5 2.2 5.5 5s-2.5 5-5.5 5c-1 0-1.9-.2-2.7-.6L2.5 13l.8-2.6C2.8 9.6 2.5 8.6 2.5 7.5c0-2.8 2.5-5 5.5-5z'];
+$('#nav').innerHTML = NAV.map((n, i) => `<button class="${i === 1 ? 'on' : ''}" data-act="toast" data-arg="${n} (prototype)" ${i === 1 ? 'aria-current="page"' : ''}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${NI[i]}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>${n}</button>`).join('');
+
+/* ---------- derived ---------- */
+const domsOn = () => S.dom.length ? S.dom : DOMS;
+const sevCount = id => domsOn().reduce((a, d) => a + COUNT[d][id], 0);
+const domCount = d => (S.sev.length ? S.sev : ['c', 'h', 'm', 'l', 'n']).reduce((a, s) => a + COUNT[d][s], 0);
+const total = () => domsOn().reduce((a, d) => a + (S.sev.length ? S.sev : ['c', 'h', 'm', 'l', 'n']).reduce((b, s) => b + COUNT[d][s], 0), 0);
+function visible() {
+  let r = ROWS.filter(x => (!S.sev.length || S.sev.includes(x.sev)) && (!S.dom.length || S.dom.includes(x.dom)) && (!S.notResolved || x.status !== 'Resolved') && (!S.unassignedCrit || (!x.who && x.sev === 'c')));
+  const [k, d] = S.sort, rank = { c: 4, h: 3, m: 2, l: 1 };
+  const val = x => k === 'sev' ? rank[x.sev] * 1000 + (x.score || 0) : k === 'score' ? (x.score ?? -1) : k === 't' ? x.t : k === 'name' ? x.name : k === 'who' ? (x.who || '~') : x[k];
+  return r.sort((a, b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * d);
+}
+
+/* ---------- summary row (replaces two donuts) ---------- */
+function renderSummary() {
+  const max = Math.max(...SEV.map(([id]) => sevCount(id)), 1);
+  $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id);
+    return `<button class="chip${on ? ' on' : ''}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><i style="width:${n / max * 100}%"></i></button>`; }).join('')
+;
+  $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity` : '';
+  const dmax = Math.max(...DOMS.map(domCount), 1);
+  $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d);
+    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><i style="width:${Math.max(2, n / dmax * 100)}%"></i></button>`; }).join('');
+}
+
+/* ---------- filter chips ---------- */
+function renderFilters() {
+  const f = [];
+  if (S.last7) f.push(['last7', 'Last updated: <b>last 7 days</b>']);
+  if (S.notResolved) f.push(['notResolved', 'Status is not <b>Resolved</b>']);
+  if (S.sev.length) f.push(['sev', 'Severity is <b>' + SEV.filter(s => S.sev.includes(s[0])).map(s => s[1]).join(' or ') + '</b>']);
+  if (S.dom.length) f.push(['dom', 'Domain is <b>' + S.dom.join(' or ') + '</b>']);
+  if (S.unassignedCrit) f.push(['unassignedCrit', '<b>Unassigned critical</b>']);
+  const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved').length;
+  $('#fChips').innerHTML = f.map(([k, t]) => `<span class="fchip">${t}<button data-act="rmf" data-arg="${k}" aria-label="Remove filter">×</button></span>`).join('')
+    + (S.unassignedCrit ? '' : `<button class="fchip sug" data-act="unassignedCrit">${sevIcon('c')}<b>${ua}</b>&nbsp;unassigned critical</button>`);
+  $('#clearAll').hidden = !f.length;
+}
+
+/* ---------- bar: status line or bulk actions ---------- */
+function renderBar() {
+  const n = S.sel.size;
+  $('#bar').classList.toggle('sel', n > 0);
+  $('#bar').innerHTML = n
+    ? `<b>${n} selected</b><span class="sp"></span>
+       <button class="btn" data-act="menu" data-arg="status">Change status ▾</button>
+       <button class="btn" data-act="menu" data-arg="assign">Assign ▾</button>
+       <button class="btn" data-act="menu" data-arg="sevset">Severity ▾</button>
+       <button class="btn" data-act="bulk" data-arg="agent">Dispatch agent</button>
+       <button class="btn ghost" data-act="menu" data-arg="more" aria-label="More actions">⋯</button>
+       <button class="lnk" data-act="selnone">Clear</button>`
+    : `<span>Showing <b>${visible().length}</b> of <b>${fmt(total())}</b> cases</span><span class="dot">·</span><span>Sorted by <b>${({ score: 'Score', sev: 'Severity', name: 'Case', status: 'Status', who: 'Assignee', t: 'Last updated' })[S.sort[0]]}, ${S.sort[1] < 0 ? 'highest first' : 'lowest first'}</b></span>
+       <span class="sp"></span>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><button class="lnk" data-act="refresh">Refresh</button>` : '<span class="mu">Up to date</span>'}`;
+}
+
+/* ---------- table ---------- */
+const COLS = [['score', 'Score', 5], ['sev', 'Severity', 3], ['name', 'Case', 4], ['status', 'Status'], ['who', 'Assignee', 7], ['t', 'Updated']];
+function renderTable() {
+  const rows = visible(), all = rows.length && rows.every(r => S.sel.has(r.id));
+  $('#thead').innerHTML = `<th class="cb"><input type="checkbox" aria-label="Select all" data-act="selall" ${all ? 'checked' : ''}></th>`
+    + COLS.map(([k, l, pin]) => { const on = S.sort[0] === k;
+      return `<th class="c-${k}${on ? ' sorted' : ''}" ${pin ? `data-pin="${pin}"` : ''} aria-sort="${on ? (S.sort[1] < 0 ? 'descending' : 'ascending') : 'none'}"><button data-act="sort" data-arg="${k}">${l}<span class="ar">${on ? (S.sort[1] < 0 ? '↓' : '↑') : '↕'}</span></button></th>`; }).join('') + '<th class="c-m"><span class="vh">Row actions</span></th>';
+  $('#tbody').innerHTML = rows.length ? rows.map(r => `<tr class="${S.sel.has(r.id) ? 'sel' : ''}${r.status === 'Resolved' ? ' res' : ''}" data-id="${r.id}" tabindex="0">
+      <td class="cb"><input type="checkbox" aria-label="Select case ${r.id}" data-act="sel" data-arg="${r.id}" ${S.sel.has(r.id) ? 'checked' : ''}></td>
+      <td class="c-score">${r.score == null ? '<span class="mu" title="Initiative cases have no score">—</span>' : `<b>${r.score}</b><span class="sb"><i style="width:${r.score}%;background:#c9d3de"></i></span>`}</td>
+      <td class="c-sev">${sevTag(r.sev)}</td>
+      <td class="c-name"><span class="nm">${r.name}</span><small>#${r.id} · ${r.dom} · ${fmt(r.n)} ${r.dom === 'Posture' || r.dom === 'Initiative' ? (r.n === 1 ? 'asset' : 'assets') : (r.n === 1 ? 'issue' : 'issues')}</small></td>
+      <td class="c-status"><span class="st st-${r.status.split(' ')[0].toLowerCase()}">${r.status}</span></td>
+      <td class="c-who">${r.who ? `<span class="av">${r.who.split(' ').map(w => w[0]).join('')}</span>${r.who}` : `<span class="un">Unassigned</span><button class="lnk am" data-act="me" data-arg="${r.id}">Assign to me</button>`}</td>
+      <td class="c-t">Nov 10, ${r.t}</td>
+      <td class="c-m"><button class="rm" data-act="ctx" data-arg="${r.id}" aria-label="Actions for case ${r.id}" aria-haspopup="menu">⋯</button></td></tr>`).join('')
+    : `<tr><td colspan="8" class="empty">No cases match these filters. <button class="lnk" data-act="clearAll">Clear all filters</button></td></tr>`;
+  $('#foot').innerHTML = rows.length ? `Sample of ${rows.length} rows shown in this prototype · <button class="lnk" data-act="toast" data-arg="Loads the next 50 cases (prototype)">Load 50 more</button>` : '';
+}
+
+function render() { renderSummary(); renderFilters(); renderBar(); renderTable(); placePins(); }
+
+/* ---------- menus ---------- */
+const MENUS = {
+  status: ['New', 'In progress', 'Resolved'],
+  assign: ['Assign to me', ...P],
+  sevset: SEV.map(s => s[1]),
+  more: ['Star cases', 'Manage case score', 'Copy case URLs', 'Copy rows']
+};
+let menuFor = null;
+function openMenu(anchor, items, ctx) {
+  const m = $('#ctx'); menuFor = ctx;
+  m.innerHTML = items.map(([l, act, arg, cls]) => l === '-' ? '<hr>' : `<button role="menuitem" class="${cls || ''}" data-act="${act}" data-arg="${arg ?? ''}">${l}</button>`).join('');
+  m.hidden = false;
+  const r = anchor.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.min(innerWidth - w - 8, r.left) + 'px';
+  m.style.top = (r.bottom + h + 8 > innerHeight ? r.top - h - 4 : r.bottom + 4) + 'px';
+  m.querySelector('button')?.focus();
+}
+const closeMenu = () => { $('#ctx').hidden = true; menuFor = null; };
+function rowMenu(anchor, id) {
+  const r = ROWS.find(x => x.id === id), s = sevOf(r.sev)[1];
+  openMenu(anchor, [['View case', 'open', id], ['Assign to me', 'me', id], ['Copy case URL', 'toast', 'Case URL copied'], ['-'], [`Show only ${s}`, 'only', r.sev], [`Hide ${s}`, 'hide', r.sev], ['More actions…', 'toast', 'Change severity, star, score, dispatch agent… (prototype)', 'mu']], id);
+}
+
+/* ---------- toast ---------- */
+let tt;
+function toast(t, undo) {
+  const el = $('#toast'); el.innerHTML = t + (undo ? ' <button class="lnk" data-act="undo">Undo</button>' : '');
+  el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 4000);
+}
+let undoSnap = null;
+const snap = () => { undoSnap = ROWS.map(r => ({ ...r })); };
+
+/* ---------- actions ---------- */
+const A = {
+  toast: a => toast(a),
+  sev: a => { S.sev = S.sev.includes(a) ? S.sev.filter(x => x !== a) : [...S.sev, a].sort((x, y) => 'chml'.indexOf(x) - 'chml'.indexOf(y)); S.sel.clear(); },
+  dom: a => { S.dom = S.dom.includes(a) ? S.dom.filter(x => x !== a) : [...S.dom, a]; S.sel.clear(); },
+  rmf: a => { if (a === 'sev' || a === 'dom') S[a] = []; else S[a] = false; },
+  clearAll: () => { S.sev = []; S.dom = []; S.last7 = false; S.notResolved = false; S.unassignedCrit = false; },
+  unassignedCrit: () => { S.unassignedCrit = true; },
+  sort: a => { S.sort = S.sort[0] === a ? [a, -S.sort[1]] : [a, a === 'name' || a === 'who' || a === 'status' ? 1 : -1]; },
+  sel: a => { const id = +a; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); },
+  selall: () => { const v = visible(), all = v.every(r => S.sel.has(r.id)); v.forEach(r => all ? S.sel.delete(r.id) : S.sel.add(r.id)); },
+  selnone: () => S.sel.clear(),
+  refresh: () => { S.updates = 0; toast('Table refreshed'); },
+  me: a => { snap(); ROWS.find(x => x.id === +a).who = 'You'; toast(`Case #${a} assigned to you`, true); },
+  open: a => toast(`Opens case #${a} (prototype)`),
+  only: a => { S.sev = [a]; },
+  hide: a => { S.sev = (S.sev.length ? S.sev : ['c', 'h', 'm', 'l']).filter(x => x !== a); },
+  ctx: (a, el) => { rowMenu(el, +a); return 'keep'; },
+  menu: (a, el) => { openMenu(el, MENUS[a].map(l => [l, 'apply', a + '|' + l])); return 'keep'; },
+  apply: a => { const [k, v] = a.split('|'), ids = [...S.sel]; snap();
+    ROWS.filter(r => ids.includes(r.id)).forEach(r => { if (k === 'status') r.status = v; if (k === 'assign') r.who = v === 'Assign to me' ? 'You' : v; if (k === 'sevset') r.sev = SEV.find(s => s[1] === v)[0]; });
+    toast(k === 'more' ? `${v}: ${ids.length} cases (prototype)` : `${ids.length} ${ids.length === 1 ? 'case' : 'cases'} updated: ${({ status: 'status', assign: 'assignee', sevset: 'severity' })[k]} → ${v}`, k !== 'more'); S.sel.clear(); },
+  bulk: () => { toast(`Investigation agent dispatched to ${S.sel.size} cases (prototype)`); S.sel.clear(); },
+  undo: () => { if (undoSnap) { undoSnap.forEach((r, i) => Object.assign(ROWS[i], r)); undoSnap = null; toast('Undone'); } },
+  pin: a => { panel(true); setTimeout(() => { const x = $('#x' + a); x.scrollIntoView({ behavior: 'smooth', block: 'start' }); x.classList.add('flash'); setTimeout(() => x.classList.remove('flash'), 1400); }, 60); return 'keep'; }
+};
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) { if (!e.target.closest('#ctx')) closeMenu(); const tr = e.target.closest('#tbody tr[data-id]'); if (tr) A.open(tr.dataset.id); return; }
+  const r = A[t.dataset.act]?.(t.dataset.arg, t);
+  if (r !== 'keep') { closeMenu(); render(); }
+});
+document.addEventListener('contextmenu', e => { const tr = e.target.closest('#tbody tr[data-id]'); if (!tr) return; e.preventDefault(); const r = { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, bottom: e.clientY }) }; rowMenu(r, +tr.dataset.id); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (!$('#ctx').hidden) closeMenu(); else if (S.sel.size) { S.sel.clear(); render(); } else panel(false); }
+  const tr = e.target.closest?.('#tbody tr[data-id]');
+  if (tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (e.key === ' ') { A.sel(tr.dataset.id); render(); $(`#tbody tr[data-id="${tr.dataset.id}"]`).focus(); } else A.open(tr.dataset.id); }
+});
+
+/* ---------- before / after + explanation ---------- */
+const BEFORE_PINS = { 1: [27, 15], 2: [93, 19.5], 3: [64, 21], 4: [63, 47.6], 5: [25, 47.6], 6: [56, 54], 7: [88, 47.6], 8: [69, 42.6] };
+function setView(v) {
+  $('#vBefore').hidden = v !== 'before'; $('#vAfter').hidden = v !== 'after';
+  $('#bBefore').setAttribute('aria-pressed', v === 'before'); $('#bAfter').setAttribute('aria-pressed', v === 'after');
+  placePins();
+}
+function placePins() {
+  $('#shot').querySelectorAll('.pin').forEach(p => p.remove());
+  $('#shot').insertAdjacentHTML('beforeend', Object.entries(BEFORE_PINS).map(([n, [x, y]]) => `<button class="pin" style="left:${x}%;top:${y}%" data-act="pin" data-arg="${n}" aria-label="Explanation ${n}">${n}</button>`).join(''));
+  const host = $('#pinsAfter'); host.innerHTML = '';
+  if ($('#vAfter').hidden) return;
+  const base = $('#vAfter').getBoundingClientRect();
+  $$('#vAfter [data-pin]').forEach(el => { const r = el.getBoundingClientRect(), n = el.dataset.pin;
+    host.insertAdjacentHTML('beforeend', `<button class="pin" style="left:${r.left - base.left + 2}px;top:${r.top - base.top + 2}px" data-act="pin" data-arg="${n}" aria-label="Explanation ${n}">${n}</button>`); });
+}
+function panel(open) {
+  $('#xpanel').classList.toggle('open', open); document.body.classList.toggle('xopen', open); document.body.classList.toggle('explain', open);
+  $('#xtab').setAttribute('aria-expanded', open); setTimeout(placePins, 240);
+}
+$('#bBefore').onclick = () => setView('before');
+$('#bAfter').onclick = () => setView('after');
+$('#xtab').onclick = () => panel(!$('#xpanel').classList.contains('open'));
+$('#xClose').onclick = () => panel(false);
+addEventListener('resize', placePins);
+render();

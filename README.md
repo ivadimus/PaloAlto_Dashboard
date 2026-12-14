@@ -20,3 +20,8 @@ Mentor feedback (Storytelling with Data principles) and decisions are in the Exp
 Network tab traffic, threat and user numbers come from the original ACC screenshot in the PAN-OS docs. Everything else is illustrative. Concept work, not affiliated with Palo Alto Networks.
 
 Plain HTML, CSS and JavaScript. No build step.
+
+## Case 2: Cortex XDR / XSIAM All Cases (triage table)
+
+Prototype: [`/cases/`](https://ivadimus.github.io/PaloAlto_Dashboard/cases/) — Before/After, Explanation panel with pins 1–8 and the mentor review.
+Two donuts replaced by one filter row with counters, severity in natural order with icons, full case names, default sort by Score, bulk-action bar on selection, visible ownership.

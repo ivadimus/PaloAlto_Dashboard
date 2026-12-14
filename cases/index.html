@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cortex Cases — Redesign concept</title>
+<meta name="description" content="A working prototype of a redesigned All Cases triage table for Cortex XDR / XSIAM, with a Before/After switch and a numbered explanation of every change.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cases.css?v=202612141244">
+</head>
+<body>
+
+<header class="pbar">
+  <div class="name">Cortex All Cases — Redesign concept<small>Cortex XDR / XSIAM · triage table · working prototype</small></div>
+  <div class="seg" role="group" aria-label="Version">
+    <button id="bBefore" aria-pressed="false">Before</button>
+    <button id="bAfter" aria-pressed="true">After</button>
+  </div>
+  <a class="back" href="../">ACC case ›</a>
+</header>
+
+<main class="stage" id="stage">
+  <!-- BEFORE -->
+  <section class="view" id="vBefore" hidden aria-label="Before: the current All Cases page">
+    <div class="before">
+      <div class="shot" id="shot"><img src="before.png" alt="Original Cortex XSIAM All Cases page: two donut charts with 32,404 cases, a filter bar and a table with a long context menu open"></div>
+      <p class="cap">Original screenshot from the Palo Alto Networks blog (Nov 2026). The same Cases page ships in Cortex XDR 5.x+.</p>
+    </div>
+  </section>
+
+  <!-- AFTER -->
+  <section class="view" id="vAfter" aria-label="After: redesigned All Cases">
+    <div class="app">
+      <nav class="side" aria-label="Product">
+        <div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10h-4a6 6 0 1 1-6-6z" fill="#3ee6a0"/></svg><span>CORTEX <b>XDR</b><small>BY PALO ALTO NETWORKS</small></span></div>
+        <div id="nav"></div>
+      </nav>
+
+      <div class="main">
+        <div class="crumb">Cases &amp; Issues <span>›</span> Cases</div>
+        <div class="titlerow">
+          <h1>All Cases <button class="vw" data-act="toast" data-arg="Saved views: All Cases, My cases, Security only, Unassigned critical (prototype)" aria-label="Saved views">▾</button></h1>
+          <div class="tr"><button class="btn ghost" data-act="toast" data-arg="Split view (prototype)">Display: Table ▾</button><button class="btn ghost" data-act="toast" data-arg="Export CSV (prototype)">Export</button></div>
+        </div>
+
+        <section class="sum" aria-label="Case summary. Click a counter to filter the table">
+          <div class="grp">
+            <div class="gh">Severity <small>open cases · click to filter</small><small id="noSev"></small></div>
+            <div class="chips" id="sevChips" data-pin="2"></div>
+          </div>
+          <div class="grp dom" data-pin="1">
+            <div class="gh">Domain</div>
+            <div class="chips" id="domChips"></div>
+          </div>
+        </section>
+
+        <div class="filters" data-pin="8">
+          <span class="fl">Filters</span><span id="fChips"></span>
+          <button class="lnk" data-act="toast" data-arg="Add filter: Domain, Assignee, Status, Score, Issue type… (prototype)">+ Add filter</button>
+          <button class="lnk mu" data-act="clearAll" id="clearAll">Clear all</button>
+        </div>
+
+        <div class="bar" id="bar" data-pin="6"></div>
+
+        <div class="tbl" role="region" aria-label="Cases table" tabindex="0">
+          <table>
+            <thead><tr id="thead"></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="foot" id="foot"></div>
+      </div>
+    </div>
+    <div id="pinsAfter"></div>
+  </section>
+</main>
+
+<div class="menu" id="ctx" role="menu" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<button class="xtab" id="xtab" aria-controls="xpanel" aria-expanded="false"><span class="d">8</span>Explanation</button>
+<aside class="xpanel" id="xpanel" aria-label="Explanation of the redesign">
+  <div class="dh"><h2>What changed and why</h2><button class="x" id="xClose" aria-label="Close explanation">×</button></div>
+  <div class="db">
+    <p class="lead">All Cases is a <b>triage table</b>, not a monitoring dashboard. The analyst’s job here is: <b>find the most urgent case, narrow the list, act on it.</b> Every change serves one of those three tasks.</p>
+    <p class="small">Numbers on the screen match the cards below. Switch Before / After to compare the same spot.</p>
+
+    <div class="xi" id="x1"><div class="hd"><span class="n">1</span><b>Two donuts → one filter row</b></div><dl>
+      <dt>Before</dt><dd>Two donut charts, both showing the same 32,404, took the top third of the screen. The Domain donut was 99.8% Posture, so it said nothing. The severity legend did not even add up to the total (at most ~32,355 of 32,404).</dd>
+      <dt>After</dt><dd>One compact row of counters with length bars. A click applies the filter to the table; the selected chip stays highlighted. The difference is shown honestly as “without severity”.</dd>
+      <dt>Why</dt><dd>Length is read more precisely than angle or area. The summary now does work (filters) instead of decorating, and the table moves up.</dd></dl></div>
+
+    <div class="xi" id="x2"><div class="hd"><span class="n">2</span><b>Severity in its natural order</b></div><dl>
+      <dt>Before</dt><dd>Legend read Critical, Medium, High, Low.</dd>
+      <dt>After</dt><dd>Critical, High, Medium, Low, everywhere: chips, sort, menus.</dd>
+      <dt>Why</dt><dd>Consistency and standards (heuristic #4). Ordered scales are compared top-down; a swapped pair forces re-reading.</dd></dl></div>
+
+    <div class="xi" id="x3"><div class="hd"><span class="n">3</span><b>Distinct colors plus an icon</b></div><dl>
+      <dt>Before</dt><dd>High (pink) and Critical (red) were hard to tell apart; the legend had no icon.</dd>
+      <dt>After</dt><dd>Red, orange, yellow, blue, and each level has its own chevron icon (▲▲, ▲, –, ▼) in the chips and the table.</dd>
+      <dt>Why</dt><dd>Never rely on color alone (about 8% of men have a color-vision deficiency). The icon carries the meaning; color only speeds it up.</dd></dl></div>
+
+    <div class="xi" id="x4"><div class="hd"><span class="n">4</span><b>Full case names</b></div><dl>
+      <dt>Before</dt><dd>“Vulnerability CVE-…” and “Nov 10th 2026 10:0…” were cut, so every row looked the same.</dd>
+      <dt>After</dt><dd>The name column is the widest and wraps to two lines: CVE number, product, affected hosts. Dates are short (“Nov 10, 10:04”).</dd>
+      <dt>Why</dt><dd>To compare rows the analyst needs the unique part. In a CVE case that is the number, which was exactly what got cut.</dd></dl></div>
+
+    <div class="xi" id="x5"><div class="hd"><span class="n">5</span><b>Sorted by Score by default</b></div><dl>
+      <dt>Before</dt><dd>Sorted by Last updated. A 7-day filter still left 32k cases with no order of importance.</dd>
+      <dt>After</dt><dd>Score, highest first, with a visible ↓ arrow and a line saying how the table is sorted. Score has a 0–100 bar.</dd>
+      <dt>Why</dt><dd>The first question is “what do I take first?”. The top row should answer it without any action.</dd>
+      <dt>Assumption</dt><dd>Score range 0–100 is my assumption for the bar.</dd></dl></div>
+
+    <div class="xi" id="x6"><div class="hd"><span class="n">6</span><b>Visible bulk actions</b></div><dl>
+      <dt>Before</dt><dd>A 13-item context menu held everything, including frequent actions.</dd>
+      <dt>After</dt><dd>Select rows and an action bar appears above the table: Change status, Assign, Severity, Dispatch agent. The row menu keeps 6 items.</dd>
+      <dt>Why</dt><dd>Recognition rather than recall (heuristic #6). Frequent actions are seen, rare ones are one click away.</dd></dl></div>
+
+    <div class="xi" id="x7"><div class="hd"><span class="n">7</span><b>Ownership is visible</b> <em>my addition</em></div><dl>
+      <dt>Before</dt><dd>The Assignee column was empty in every row; empty looked like “no data”.</dd>
+      <dt>After</dt><dd>“Unassigned” is written out, and the row shows “Assign to me” on hover. A filter chip counts unassigned critical cases.</dd>
+      <dt>Why</dt><dd>An unowned critical case is the real risk in a SOC queue. Making it visible turns a blank into a task.</dd></dl></div>
+
+    <div class="xi" id="x8"><div class="hd"><span class="n">8</span><b>Filters read as a sentence</b> <em>my addition</em></div><dl>
+      <dt>Before</dt><dd>Two filter pills and a dangling “OR” with nothing after it.</dd>
+      <dt>After</dt><dd>Each filter is a removable chip with plain words (“Status is not Resolved”), plus Clear all.</dd>
+      <dt>Why</dt><dd>A logic operator without a second operand looks like a bug and makes the user doubt the result count.</dd></dl></div>
+
+    <h3>Design review: mentor feedback and what I changed</h3>
+    <p class="small"><b>Round 1</b> (Data Tables: four major user tasks; 10 Usability Heuristics #4, #6; Choosing Chart Types):</p>
+    <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
+      <tr><td><b>Critical.</b> Two donuts repeat 32,404 and take the top; area and angle read worse than length.</td><td><b>Accepted.</b> One filter row with counters and length bars; click filters the table. (#1)</td></tr>
+      <tr><td>Severity legend order is Critical, Medium, High, Low.</td><td><b>Accepted.</b> Critical, High, Medium, Low everywhere. (#2)</td></tr>
+      <tr><td>High and Critical colors are close; no icon in the legend.</td><td><b>Accepted.</b> High is orange; icons in chips and table. (#3)</td></tr>
+      <tr><td>Truncated names and dates.</td><td><b>Accepted.</b> Full names wrap; short dates. (#4)</td></tr>
+      <tr><td>“Last 7D” does not prioritize 32k cases.</td><td><b>Accepted.</b> Default sort by Score with a visible arrow. (#5)</td></tr>
+      <tr><td><b>Minor.</b> 13-item context menu; frequent actions hidden.</td><td><b>Accepted.</b> Action bar on selection; menu cut to 6. (#6)</td></tr>
+    </tbody></table>
+    <p class="small">Test the reviewer suggested: 5 analysts, task “find the most urgent case”, measure time. Prediction: Before needs a sort click or a scan; After the answer is row 1.</p>
+
+    <h3>What I deliberately kept</h3>
+    <ul>
+      <li>Navigation, breadcrumb, saved views, the table as the main surface, right-click menu. Analysts keep their habits.</li>
+      <li>All original actions still exist; they are only reordered by frequency.</li>
+    </ul>
+    <h3>Data note</h3>
+    <p class="small">Counts in the summary come from the original screenshot. Case names, scores and people are illustrative.</p>
+  </div>
+</aside>
+
+<script src="cases.js?v=202612141244"></script>
+</body>
+</html>
