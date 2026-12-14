@@ -616,3 +616,6 @@ th.c-t button{justify-content:flex-end}
 
 /* No pill on any VS usual line, including the domain chips (which have their own rule). */
 #domChips .chip .tr2 .odd,#sevChips .chip .tr2 .odd{background:none;border-radius:0;padding:0}
+
+/* Same colour for every domain's VS usual line: the unusual flag no longer makes Security white. */
+#domChips .chip .tr2 .odd,#sevChips .chip .tr2 .odd{color:inherit;font-weight:inherit}
