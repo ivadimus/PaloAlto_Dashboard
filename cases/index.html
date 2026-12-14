@@ -7,7 +7,7 @@
 <meta name="description" content="A working prototype of a redesigned All Cases triage table for Cortex XDR / XSIAM, with a Before/After switch and a numbered explanation of every change.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cases.css?v=202612141809">
+<link rel="stylesheet" href="cases.css?v=202612141811">
 </head>
 <body>
 
@@ -215,6 +215,14 @@
       <tr><td><b>Minor.</b> Red Assign to me in #4209 looks like a dangerous action.</td><td><b>Kept for testing.</b> Red marks Critical without an owner. Check it in the analyst test. (#11)</td></tr>
       <tr><td><b>Minor.</b> “Showing 11 of 71” does not match “10 of 71”.</td><td><b>Checked.</b> The count is per domain group, so it is correct. Now reads “showing 10 of 71” in Security. (#4)</td></tr>
     </tbody></table>
+    <p class="small"><b>Round 7</b> (exceptions, scales, density):</p>
+    <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
+      <tr><td><b>Critical.</b> Security +37% is drawn in the same small pink as Posture +0.9%; the one real deviation is lost.</td><td><b>Open.</b> Proposed: colour only values outside the normal range, grey inside it. Changes the rule you set for consistency. Decision needed. (#1)</td></tr>
+      <tr><td><b>Major.</b> Each sparkline has its own scale, so +1.6% looks like a steep rise and +37% has no line at all.</td><td><b>Open.</b> Proposed: one shared scale or a bullet bar against usual. Needs per-domain data for the bar. Decision needed. (#1)</td></tr>
+      <tr><td><b>Major.</b> Four large cards, the banner and filters fill two thirds of the screen; the table shows about 2.5 rows.</td><td><b>Open.</b> Proposed: one dense strip for the cards. Not started; needs your OK on the layout. (#11)</td></tr>
+      <tr><td><b>Minor.</b> New and In progress outlines are coloured, though they are not exceptions.</td><td><b>Kept.</b> You asked for blue New and a clear status set. Muting is a later pass. (#3)</td></tr>
+      <tr><td><b>Minor.</b> “Showing 11 of 71” does not match “10 of 71”.</td><td><b>Checked again.</b> The count is per domain group; the screen shows 10 of 71. No mismatch. (#4)</td></tr>
+    </tbody></table>
     <p class="small">Tests the reviewers suggested, 5 analysts each: “find the most urgent case” (After: row 1), and “find an active attack with no owner and assign it to yourself”, target ≤10 s (After: banner → Show them → Assign to me, 3 clicks).</p>
 
     <h3>What I deliberately kept</h3>
@@ -227,6 +235,6 @@
   </div>
 </aside>
 
-<script src="cases.js?v=202612141809"></script>
+<script src="cases.js?v=202612141811"></script>
 </body>
 </html>
