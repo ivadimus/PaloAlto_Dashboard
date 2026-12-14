@@ -337,3 +337,19 @@ th.c-t{text-align:left}
 .grp-row span{font-size:13.5px}
 .c-name small{font-size:14.5px}
 .c-who .un{font-size:11px}
+/* user tweak round: severity takes ~3/4 of the block, domain compact, Critical trend large */
+.sum{grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:24px}
+#sevChips{display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(3,minmax(0,1fr));gap:8px}
+#sevChips .chip{width:auto;min-width:0;min-height:0;padding:12px 14px 12px}
+#sevChips .chip:first-child{grid-template-columns:1fr;grid-template-rows:auto auto auto;min-height:128px}
+#sevChips .chip:first-child .spk{width:100%;max-width:none;height:56px;grid-column:1/-1;grid-row:3}
+#sevChips .chip:first-child b{font-size:44px}
+#sevChips .chip:first-child .tr2{grid-row:4}
+#sevChips .chip:not(:first-child) .spk{height:20px}
+#domChips{display:grid;grid-template-columns:1fr;gap:6px}
+#domChips .chip{min-height:0;padding:8px 10px;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:2px 8px}
+#domChips .chip .cl{font-size:13px}
+#domChips .chip b{font-size:20px;grid-column:2;grid-row:1/3;text-align:right}
+#domChips .chip .spk{display:none}
+#domChips .chip .tr2{grid-column:1;font-size:11px;justify-content:flex-start;min-height:0}
+#sevChips .chip .spk{max-width:none}
