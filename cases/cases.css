@@ -565,3 +565,6 @@ td.c-t{font-size:12px;vertical-align:middle}
 
 /* Outline weight: 1px at a softer white (60%) so the white outlines read as a hairline, not a heavy frame. Applies to Assign all to me, row Assign to me and assignee pills. */
 #owner .btn:not(.pri),.c-who .btn.sm:not(.pri),.c-who .who-pill{border:1px solid rgba(255,255,255,.6)}
+
+/* Domain filter on: the severity trend is all-domain data, so it stays in place (layout does not jump) but is dimmed; the versus-usual line is hidden. */
+#sevChips.filtered .spk{opacity:.35}

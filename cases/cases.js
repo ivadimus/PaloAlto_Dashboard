@@ -103,8 +103,9 @@ function visible() {
 /* ---------- summary row (replaces two donuts) ---------- */
 function renderSummary() {
   const all = !S.dom.length || S.dom.length === 3;
+  $('#sevChips').classList.toggle('filtered', !all);
   $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id), [v, d] = TREND[id];
-    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><span class="cl2">${l}</span>${all ? spark(v, d.slice(2)) : ''}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? delta(d) : ''}</span></button>`; }).join('');
+    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><span class="cl2">${l}</span>${spark(v, d.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? delta(d) : ''}</span></button>`; }).join('');
   $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity · sample data` : '';
   $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = TREND[d];
     return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span>${S.sev.length ? '' : spark(v, dd.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${S.sev.length ? '' : delta(dd)}</span></button>`; }).join('');
