@@ -587,3 +587,7 @@ table:not(.mt) thead th.c-sev,table:not(.mt) td.c-sev{width:96px}
 
 /* Banner icon: the critical chevrons are drawn 1 unit low in their 16px box, so nudge up to centre them in the circle. */
 #owner .oi .si{transform:translateY(-1.2px)}
+
+/* Score sits left in its column, 23px from the checkbox, so checkbox → score and score → severity gaps match (about 33px each). */
+td.c-score{text-align:left;padding-left:23px;padding-right:0}
+th.c-score button:first-child{justify-content:flex-start;padding-left:23px}
