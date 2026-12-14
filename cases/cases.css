@@ -466,3 +466,7 @@ body[data-density=default] td{padding-top:14px;padding-bottom:14px}
 .c-who .un .ex{font-style:normal;font-weight:800;margin-left:3px}
 .c-who .btn{display:inline-block;margin:0}
 .c-who>.av{margin-right:8px}
+
+/* round: graph boxes fully black, taller, closer to the name */
+#sevChips .chip .spk,#sevChips .chip:first-child .spk{background:#000;height:64px;min-height:64px;align-self:start;margin-top:2px}
+#sevChips .chip .cl{margin-bottom:0}
