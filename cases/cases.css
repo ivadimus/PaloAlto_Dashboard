@@ -573,3 +573,6 @@ td.c-t{font-size:12px;vertical-align:middle}
 
 /* Unassigned sits under Assign to me, centred on the button. */
 .c-who .un,.c-who .un.hot{top:calc(50% + 17px);bottom:auto;left:12px;width:132px;text-align:center}
+
+/* Consistency: no pill on any "VS usual" line, Security included, so every domain reads the same. The unusual flag stays in the tooltip only. */
+.tr2 .odd,#sevChips .chip .tr2 .odd,.s-c .tr2 .up.odd{background:none;border-radius:0;padding:0}
