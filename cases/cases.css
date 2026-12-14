@@ -678,3 +678,12 @@ th.c-t button{justify-content:flex-end}
 #domChips .chip .dtrack .dt-dot{display:block !important}
 .dtrack.beyond-r .dt-dot{left:auto !important;right:-4px !important}
 .dtrack.beyond-l .dt-dot{left:-4px !important}
+
+/* Domain cards: text sits higher, the track sits lower with clear space; the thumb is bigger and centred on the line. */
+#domChips .chip{padding-top:6px;padding-bottom:12px}
+#domChips .chip .dtrack{bottom:4px;height:4px;top:auto}
+#domChips .chip .dtrack .dt-dot{top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;box-shadow:0 0 0 2px #151f30}
+.dtrack.beyond-r .dt-dot{margin:-6px 0 0 0 !important}
+.dtrack.beyond-l .dt-dot{margin:-6px 0 0 0 !important}
+#domChips .chip{padding-top:2px}
+#domChips .chip .dtrack{bottom:2px}
