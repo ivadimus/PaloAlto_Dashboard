@@ -23,16 +23,17 @@ const COUNT = { // domain -> severity -> count
 };
 const DOMS = ['Security', 'Posture', 'Initiative'];
 const TREND = { // sample data: last 7 days, and [now − usual for this hour (30-day median), usual]
-  c: [[11.5, 11.6, 11.7, 11.8, 11.8, 11.9, 12.2], [190, 12010]], h: [[6.6, 6.5, 6.5, 6.4, 6.4, 6.4, 6.5], [40, 6410]],
-  m: [[13.9, 13.8, 13.8, 13.7, 13.7, 13.6, 13.6], [-60, 13690]], l: [[9, 8, 8, 7, 7, 7, 7], [0, 7]],
-  Security: [[52, 55, 58, 60, 63, 62, 71], [12, 59]], Posture: [[31.6, 31.7, 31.8, 31.9, 32.0, 32.0, 32.3], [300, 32030]], Initiative: [[1, 1, 1, 1, 1, 1, 1], [0, 1]]
+  c: [[11.5, 11.6, 11.7, 11.8, 11.8, 11.9, 12.2], [190, 12010, 11.8, 12.4]], h: [[6.6, 6.5, 6.5, 6.4, 6.4, 6.4, 6.5], [40, 6410, 6.2, 6.7]],
+  m: [[13.9, 13.8, 13.8, 13.7, 13.7, 13.6, 13.6], [-60, 13690, 13.4, 14.0]], l: [[9, 8, 8, 7, 7, 7, 7], [0, 7, 5, 10]],
+  Security: [[52, 55, 58, 60, 63, 62, 71], [19, 52, 44, 62]], Posture: [[31.6, 31.7, 31.8, 31.9, 32.0, 32.0, 32.3], [300, 32030, 31.7, 32.5]], Initiative: [[1, 1, 1, 1, 1, 1, 1], [0, 1, 0, 2]]
 };
-const spark = v => { const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
-  return `<svg class="spk" viewBox="0 0 48 14" aria-hidden="true"><polyline points="${v.map((x, i) => `${i * 8},${12 - (x - lo) / r * 10}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`; };
-const delta = ([d, u]) => { const odd = Math.abs(d) / u > 0.1;  // >10% off the usual level = unusual
-  return d === 0 ? '<span class="dl0">usual</span>' : `<span class="${d > 0 ? 'up' : 'dn'}${odd ? ' odd' : ''}" title="Usual for this hour: ${fmt(u)} (30-day median)">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} ${odd ? 'unusual' : 'vs usual'}</span>`; };
-
-/* ---------- sample rows (illustrative) ---------- */
+const spark = (v, b) => { const lo = Math.min(...v, b[0]), hi = Math.max(...v, b[1]), r = hi - lo || 1, Y = x => 13 - (x - lo) / r * 12;
+  return `<svg class="spk" viewBox="0 0 48 14" aria-hidden="true"><rect x="0" width="48" y="${Y(b[1])}" height="${Y(b[0]) - Y(b[1])}" fill="rgba(255,255,255,.13)"/><polyline points="${v.map((x, i) => `${i * 8},${Y(x)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`; };
+const delta = ([d, u, p10, p90]) => {
+  const now = v => v, cur = u + d, k = u >= 1000 ? 1000 : 1, odd = cur / k < p10 || cur / k > p90;
+  const band = k === 1000 ? `${p10}K–${p90}K` : `${p10}–${p90}`;
+  const tip = `Normal band (gray): ${band} = 10th–90th percentile for Mondays 10:00–11:00 over the last 8 weeks. Usual (median): ${fmt(u)}. Unusual = outside the band. Sample data.`;
+  return d === 0 ? `<span class="dl0" title="${tip}">±0</span>` : `<span class="${d > 0 ? 'up' : 'dn'}${odd ? ' odd' : ''}" title="${tip}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} ${odd ? 'above normal' : ''}</span>`; };
 const P = ['Maya Ronen', 'Dan Levi', 'Noa Katz', 'Eli Bar'];
 const ROWS = [
   [4211, 94, 'c', 'Phishing email leads to LSASS dump and lateral movement to FIN-DB-PROD-01', 'Security', 17, 'In progress', P[0], '10:41'],
@@ -102,14 +103,14 @@ function visible() {
 function renderSummary() {
   const all = !S.dom.length || S.dom.length === 3;
   $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id), [v, d] = TREND[id];
-    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? spark(v) + delta(d) : ''}</span></button>`; }).join('');
-  $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity` : '';
+    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? spark(v, d.slice(2)) + delta(d) : ''}</span></button>`; }).join('');
+  $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity · sample data` : '';
   $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = TREND[d];
-    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${S.sev.length ? '' : spark(v) + delta(dd)}</span></button>`; }).join('');
+    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${S.sev.length ? '' : spark(v, dd.slice(2)) + delta(dd)}</span></button>`; }).join('');
   const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'), uaSec = ua.filter(x => x.dom === 'Security').length;
   $('#owner').hidden = S.unassignedCrit;
   $('#owner').classList.toggle('good', !ua.length);
-  if (!ua.length) { $('#owner').innerHTML = `<span class="oi ok">✓</span><div><b>Every critical case has an owner</b><small>New unowned critical cases will appear here.</small></div>`; return; }
+  if (!ua.length) { $('#owner').innerHTML = `<span class="oi ok">✓</span><div><b>Every critical case has an owner</b><small>checked 1 min ago</small></div>`; return; }
   $('#owner').innerHTML = `<span class="oi">${sevIcon('c')}</span><div><b>${ua.length} critical cases have no owner</b><small>${uaSec ? `${uaSec} of them ${uaSec === 1 ? 'is an active attack' : 'are active attacks'} (Security)` : 'All are vulnerabilities (Posture)'}</small></div>
     <button class="btn pri" data-act="unassignedCrit">Show them</button><button class="btn" data-act="assignAllCrit">Assign all to me</button>`;
 }
@@ -139,7 +140,7 @@ function renderBar() {
        <button class="btn" data-act="bulk" data-arg="agent">Dispatch agent</button><button class="btn" data-act="merge" ${n < 2 ? 'disabled title="Select 2 or more cases to merge"' : ''}>Merge</button>
        <button class="btn ghost" data-act="menu" data-arg="more" aria-label="More actions">⋯</button>
        <button class="lnk" data-act="selnone">Clear</button>`
-    : `<span><b>${fmt(total())}</b> cases match${S.group ? ', shown by domain' : ''}</span><span class="dot">·</span><span>Sorted by <b>${({ score: 'Score', sev: 'Severity', name: 'Case', status: 'Status', who: 'Assignee', t: 'Last updated' })[S.sort[0]]}, ${S.sort[0] === 't' ? (S.sort[1] < 0 ? 'newest first' : 'oldest first') : S.sort[1] < 0 ? 'highest first' : 'lowest first'}</b>${S.group ? ' within each domain' : ''}</span>
+    : `<span><b>${fmt(total())}</b> ${total() === 1 ? 'case matches' : 'cases match'}${S.group ? ', shown by domain' : ''}</span><span class="dot">·</span><span>Sorted by <b>${({ score: 'Score', sev: 'Severity', name: 'Case', status: 'Status', who: 'Assignee', t: 'Last updated' })[S.sort[0]]}, ${S.sort[0] === 't' ? (S.sort[1] < 0 ? 'newest first' : 'oldest first') : S.sort[1] < 0 ? 'highest first' : 'lowest first'}</b>${S.group ? ' within each domain' : ''}</span>
        <span class="sp"></span>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><button class="lnk" data-act="refresh">Refresh</button>` : '<span class="mu">Up to date</span>'}`;
 }
 
@@ -169,7 +170,7 @@ function renderTable() {
   else if (!S.group) html = rows.map(r => { const h = rowHTML(r, first); first = false; return h; }).join('');
   else DOMS.forEach(d => {
     let g = rows.filter(r => r.dom === d);
-    if (!g.length) { if (d === 'Security' && (!S.dom.length || S.dom.includes('Security'))) html += `<tr class="grp-row g-${d}"><td colspan="8"><b>${d}</b><span>${DOMLINE[d]}</span></td></tr><tr class="ok-row"><td colspan="8"><span class="okc">✓</span><b>No active attacks match these filters.</b> <span class="mu">Nothing to investigate here right now.</span></td></tr>`; return; }
+    if (!g.length) { if (d === 'Security' && (!S.dom.length || S.dom.includes('Security'))) html += `<tr class="grp-row g-${d}"><td colspan="8"><b>${d}</b><span>${DOMLINE[d]}</span></td></tr><tr class="ok-row"><td colspan="8"><span class="okc">✓</span><b>No active attacks match these filters.</b> <span class="mu">Data is current: XDR agents reported 1 min ago, NGFW 2 min ago, Okta 4 min ago.</span> <button class="lnk" data-act="toast" data-arg="Data sources health (prototype). If a source is late, this row turns amber: “No cases, but NGFW has not reported for 47 min”.">Sources</button></td></tr>`; return; }
     const limit = d === 'Posture' && !S.morePosture && g.length > 5, shown = limit ? g.slice(0, 5) : g;
     const tot = (S.sev.length ? S.sev : ['c', 'h', 'm', 'l', 'n']).reduce((a, s) => a + COUNT[d][s], 0);
     html += `<tr class="grp-row g-${d}"><td colspan="8" ${d === 'Security' ? 'data-pin="9"' : ''}><b>${d}</b><span>${DOMLINE[d]}</span><em>${shown.length < tot ? `showing ${shown.length} of ${fmt(tot)}` : `${fmt(tot)} ${tot === 1 ? 'case' : 'cases'}`}</em></td></tr>`
@@ -187,7 +188,7 @@ const EVENTS = {
   4209: [['10:21', 'Shadow copies deleted', 'FIN-FS-02'], ['10:24', '1,870 files renamed to .lck', 'FIN-FS-02'], ['10:30', 'Ransom note dropped', 'FIN-FS-02']]
 };
 const hostsOf = r => [...new Set((r.name.match(/\b[A-Z]{2,}(?:-[A-Z0-9]+)+\b/g) || []).filter(x => !x.startsWith('CVE')).concat(r.id === 4211 ? ['FIN-LAPTOP-07'] : []))];
-const pv = (kind, v) => `<button class="pv" data-act="toast" data-arg="Opens ${kind} view: ${v} (prototype). Back returns to this case.">${v}<span>›</span></button>`;
+const pv = (kind, v) => `<button class="pv" data-act="pivot" data-arg="${kind}|${v}">${v}<span>›</span></button>`;
 function pivots(r) {
   const h = hostsOf(r), u = USERS[r.id] || [], ev = EVENTS[r.id] || [], cve = (r.name.match(/CVE-\d{4}-\d+/) || [])[0];
   return `<h3>Go to</h3><div class="pvs">
@@ -197,9 +198,21 @@ function pivots(r) {
     ${r.dom === 'Security' ? `<div><span>Issues</span>${pv('issues', r.n + ' issues')}${pv('causality', 'Causality chain')}</div>` : ''}</div>
     ${ev.length ? `<h3>Key events</h3><div class="evs">${ev.map(([t, w, o]) => `<button data-act="toast" data-arg="Opens event at ${t} (prototype)"><time>${t}</time><b>${w}</b><small>${o}</small></button>`).join('')}</div>` : ''}`;
 }
+function pivotView(r) {
+  const [kind, v] = S.pivot.split('|'), related = ROWS.filter(x => x.id !== r.id && x.name.includes(v));
+  const facts = kind === 'host' ? [['Type', /LAPTOP|WS/.test(v) ? 'Windows 11 endpoint' : 'Windows Server 2022'], ['Agent', 'Connected · 1 min ago'], ['Owner', 'Finance IT']]
+    : kind === 'user' ? [['Department', 'Finance'], ['Last sign-in', '09:58 · Tel Aviv'], ['MFA', 'Enabled']] : [['Shown', fmt(r.n)]];
+  return `<div class="ch"><div class="trail"><button class="lnk" data-act="closeCase">All Cases</button><span>›</span><button class="lnk" data-act="unpivot">Case #${r.id}</button><span>›</span><b>${v}</b></div><button class="x" data-act="closeCase" aria-label="Close">×</button></div>
+    <div class="cb2"><div class="cid">${kind[0].toUpperCase() + kind.slice(1)}</div><h2>${v}</h2>
+    <dl class="kv">${facts.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+    ${kind === 'host' ? `<div class="cacts"><button class="btn" data-act="toast" data-arg="Isolate ${v}: asks for confirmation first (prototype)">Isolate host…</button><button class="btn" data-act="toast" data-arg="Live terminal (prototype)">Live terminal</button></div>` : ''}
+    <h3>Other open cases with ${v}</h3>${related.length ? `<div class="evs">${related.map(x => `<button data-act="open" data-arg="${x.id}"><time>#${x.id}</time><b>${x.name}</b><small>${sevOf(x.sev)[1]} · ${x.status}</small></button>`).join('')}</div>` : '<p class="mu small">None. This case is the only one.</p>'}
+    <p class="mu small">The list behind keeps its filters (they live in the URL), so you can go case → host → back → next case without re-filtering.</p></div>`;
+}
 function renderDrawer() {
   const d = $('#case'), r = ROWS.find(x => x.id === S.open);
   d.classList.toggle('open', !!r); if (!r) return;
+  if (S.pivot) { d.innerHTML = pivotView(r); return; }
   const w = why(r);
   d.innerHTML = `<div class="ch"><button class="lnk" data-act="closeCase">‹ All Cases <span class="mu">· filters kept</span></button><button class="x" data-act="closeCase" aria-label="Close case">×</button></div>
     <div class="cb2"><div class="cid">#${r.id} · ${r.dom}</div><h2>${r.name}</h2>
@@ -277,8 +290,10 @@ const A = {
   me: a => { const r = ROWS.find(x => x.id === +a);
     if (r.id === 4202 && !r.raced) { r.raced = true; r.who = 'Noa Katz'; S.sel.delete(r.id); toast(`Not assigned: case #${r.id} was taken by Noa Katz 1 min ago. The row is updated.`, false, 'err'); return; }
     snap(); r.who = 'You'; S.sel.delete(+a); toast(`Case #${a} assigned to you`, true); },
-  open: a => { S.open = +a; },
-  closeCase: () => { S.open = null; },
+  open: a => { S.open = +a; S.pivot = null; },
+  closeCase: () => { S.open = null; S.pivot = null; },
+  pivot: a => { S.pivot = a; },
+  unpivot: () => { S.pivot = null; },
   group: () => { S.group = !S.group; },
   morePosture: () => { S.morePosture = true; },
   assignAllCrit: () => { const list = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'); S.confirm = new Set(list.map(r => r.id)); confirmBox(list); return 'keep'; },

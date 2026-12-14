@@ -7,7 +7,7 @@
 <meta name="description" content="A working prototype of a redesigned All Cases triage table for Cortex XDR / XSIAM, with a Before/After switch and a numbered explanation of every change.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cases.css?v=202612141537">
+<link rel="stylesheet" href="cases.css?v=202612141556">
 </head>
 <body>
 
@@ -46,11 +46,11 @@
 
         <section class="sum" aria-label="Case summary. Click a counter to filter the table">
           <div class="grp">
-            <div class="gh">Severity <small>open cases · 7-day trend · vs usual for this hour · click to filter</small><small id="noSev"></small></div>
+            <div class="gh">Severity <small>7 days · gray band = normal for this weekday and hour · click to filter</small><small id="noSev"></small></div>
             <div class="chips" id="sevChips" data-pin="2"></div>
           </div>
           <div class="grp dom" data-pin="1">
-            <div class="gh">Domain <small>7 days · vs usual</small></div>
+            <div class="gh">Domain</div>
             <div class="chips" id="domChips"></div>
           </div>
         </section>
@@ -90,10 +90,11 @@
     <p class="lead">All Cases is a <b>triage table</b>, not a monitoring dashboard. The analyst’s job here is: <b>find the most urgent case, narrow the list, act on it.</b> Every change serves one of those three tasks.</p>
     <p class="small">Pins 1–10 on the screen match the cards below. Switch Before / After to compare the same spot.</p>
 
-    <div class="xi" id="x1"><div class="hd"><span class="n">1</span><b>Two donuts → counters with a baseline</b></div><dl>
+    <div class="xi" id="x1"><div class="hd"><span class="n">1</span><b>Two donuts → counters with an honest baseline</b></div><dl>
       <dt>Before</dt><dd>Two donut charts, both showing the same 32,404, took the top third of the screen. The Domain donut was 99.8% Posture. The severity legend did not even add up to the total (at most ~32,355).</dd>
-      <dt>After</dt><dd>One row of counters. Each has a tiny 7-day sparkline (no axes) and its deviation from the usual level for this hour (30-day median). More than 10% off is flagged “unusual”: today that is Security, +12 above a usual 59.</dd>
-      <dt>Why</dt><dd>A number without comparison is empty, and “vs yesterday” ignores the daily rhythm of a SOC. The deviation is the signal; 12.2K Critical is just normal background. Decorative underline bars were removed (data-ink without data).</dd></dl></div>
+      <dt>After</dt><dd>One row of counters. Each has a tiny 7-day sparkline with a gray “normal band”: the 10th–90th percentile for the same weekday and hour over the last 8 weeks (Monday morning is compared with Monday mornings). The method is in the tooltip.</dd>
+      <dt>Unusual</dt><dd>Only when the value leaves the band. Security 71 vs a band of 44–62 is flagged; Critical 12.2K sits inside 11.8K–12.4K and stays quiet. The band widens by itself for noisy, small counts, so no arbitrary threshold.</dd>
+      <dt>Why</dt><dd>A deviation is the signal, but only against an honest baseline. A flat 10% flags noise on small counts and misses real jumps on large ones.</dd></dl></div>
 
     <div class="xi" id="x2"><div class="hd"><span class="n">2</span><b>Severity in its natural order</b></div><dl>
       <dt>Before</dt><dd>Legend read Critical, Medium, High, Low.</dd>
@@ -143,10 +144,19 @@
 
     <div class="xi" id="x11"><div class="hd"><span class="n">11</span><b>States, density, views</b></div><dl>
       <dt>Loading</dt><dd>Changing a filter or view shows skeleton rows, not an empty table.</dd>
-      <dt>Empty</dt><dd>No active attacks: a green “Nothing to investigate” row. No unowned critical cases: the red banner turns into a green “Every critical case has an owner”. Good news is shown too.</dd>
+      <dt>Empty</dt><dd>No active attacks: a quiet gray row with ✓ and when each data source last reported, so “no attacks” is not confused with “no data”. No unowned critical cases: the red banner shrinks to a quiet gray line. Normal stays quiet; only exceptions get color.</dd>
       <dt>Error</dt><dd>Race condition: try Assign to me on case #4202. A teammate took it a minute ago, so the action fails with “taken by Noa Katz” and the row updates.</dd>
       <dt>Density</dt><dd>Compact / Default / Comfortable under View. Sticky table header and sticky group headers.</dd>
       <dt>Views</dt><dd>Grouping became role views: SOC shift (default), Vulnerability team, All by score. Good defaults over customization.</dd></dl></div>
+
+    <h3>Demo order (3 minutes)</h3>
+    <ol class="small">
+      <li>Before → After: the red banner answers “what first?” without filtering.</li>
+      <li>Sort by Score, click 94: the rules behind it.</li>
+      <li>Open the case → pivot to host FIN-DB-PROD-01 → back → next case. Filters stay.</li>
+      <li>Last: Assign to me on #4202 → “taken by Noa Katz”. Proves multi-user thinking.</li>
+    </ol>
+    <p class="small">Everything else (density, views, empty states, confirm dialog) stays in reserve for questions.</p>
 
     <h3>Design review: mentor feedback and what I changed</h3>
     <p class="small"><b>Round 1</b> (Data Tables: four major user tasks; 10 Usability Heuristics #4, #6; Choosing Chart Types):</p>
@@ -186,6 +196,16 @@
       <tr><td>“Showing 24 of 32,404” confuses with top-5 Posture.</td><td><b>Accepted.</b> “32,404 cases match”, and each group says “showing 5 of 32,332”.</td></tr>
       <tr><td>Ask about data readiness: where does Score come from, is it in the API?</td><td><b>Answered in part.</b> Docs: rule-based sum, breakdown exists in the details pane. Open question for PANW: is the per-rule breakdown and an hourly baseline available via API for the list view?</td></tr>
     </tbody></table>
+    <p class="small"><b>Round 5</b> (baseline honesty and pivots):</p>
+    <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
+      <tr><td><b>Major.</b> A flat 10% threshold makes “unusual” flicker on small counts; hour-of-day ignores weekday.</td><td><b>Accepted.</b> Usual = same weekday and hour, 8 weeks. Method in the tooltip. (#1)</td></tr>
+      <tr><td><b>Major (second reviewer).</b> “Minimum plus percent” is another arbitrary threshold: show the normal range as a band.</td><td><b>Accepted, chosen over the 2σ rule.</b> Gray 10th–90th percentile band on each sparkline; unusual = outside it. Sample size is handled by the band itself. (#1)</td></tr>
+      <tr><td><b>Major.</b> Green good-news states take the main stage; normal should be quiet.</td><td><b>Accepted.</b> Reviewers disagreed (show good news vs keep quiet). I kept the states but made them muted gray lines with an icon and source freshness. Color is never the only carrier. (#11)</td></tr>
+      <tr><td><b>Minor.</b> Banner, filters and first Security rows on one screen.</td><td><b>Checked</b> at 1440×900: banner, filters and the first 5 Security rows fit without scrolling.</td></tr>
+      <tr><td><b>Major.</b> Keep filters when pivoting to host or user, not only on “‹ All Cases”.</td><td><b>Accepted.</b> Host and user open inside the panel with a trail All Cases › Case › Host; the list stays filtered behind. (#10)</td></tr>
+      <tr><td><b>Minor.</b> Green “Nothing to investigate” can also mean “no data”.</td><td><b>Accepted.</b> The empty row shows when each source last reported; a late source would turn it amber. (#11)</td></tr>
+      <tr><td>Keep “Sample data” for trends and baseline.</td><td><b>Kept.</b> On the title, in the summary header, tooltips and score breakdowns.</td></tr>
+    </tbody></table>
     <p class="small">Tests the reviewers suggested, 5 analysts each: “find the most urgent case” (After: row 1), and “find an active attack with no owner and assign it to yourself”, target ≤10 s (After: banner → Show them → Assign to me, 3 clicks).</p>
 
     <h3>What I deliberately kept</h3>
@@ -198,6 +218,6 @@
   </div>
 </aside>
 
-<script src="cases.js?v=202612141537"></script>
+<script src="cases.js?v=202612141556"></script>
 </body>
 </html>

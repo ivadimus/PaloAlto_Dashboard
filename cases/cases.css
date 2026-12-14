@@ -288,3 +288,16 @@ body[data-density=compact] .c-name small{display:none}
 body[data-density=compact] .c-who .un{display:inline;margin:0 6px 0 0}
 body[data-density=comfortable] td{padding-top:16px;padding-bottom:16px}
 body[data-density=compact] .c-who{white-space:nowrap;width:220px}
+/* round 5: normal stays quiet */
+.owner.good{border:1px solid var(--bd2);background:none;padding:8px 14px}
+.owner.good .oi{width:24px;height:24px;background:rgba(255,255,255,.08);color:#c9d3de;font-size:13px}
+.owner.good b{font-size:13.5px;font-weight:600;color:#dfe6ee;display:inline}.owner.good small{color:var(--mu);margin-left:8px}
+.okc{background:rgba(255,255,255,.08);color:#c9d3de}
+.ok-row b{font-weight:600;color:#dfe6ee}
+.tr2 .odd{background:rgba(255,77,106,.22)}
+.spk{width:52px}
+.case .trail{display:flex;gap:6px;align-items:center;font-size:13px}.trail span{color:var(--mu)}.trail b{color:#fff}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0;font-size:13px}.kv dt{color:var(--mu)}.kv dd{margin:0}
+.xpanel ol{margin:0;padding-left:20px;line-height:1.5}
+.sum{grid-template-columns:minmax(0,1fr) auto;gap:20px}#sevChips .chip{min-width:0}
+.s-c .tr2 .up{color:#b4c0cc;font-weight:400}.s-c .tr2 .up.odd{color:#fff;font-weight:700}
