@@ -283,6 +283,23 @@ const A = {
   rmf: a => { if (a === 'sev' || a === 'dom') S[a] = []; else S[a] = false; },
   clearAll: () => { S.sev = []; S.dom = []; S.last7 = false; S.notResolved = false; S.unassignedCrit = false; },
   unassignedCrit: () => { S.unassignedCrit = true; },
+  addMenu: (a, el) => {
+    const items = [];
+    if (!S.last7) items.push(['Last updated: last 7 days', 'addFilter', 'last7']);
+    if (!S.notResolved) items.push(['Status is not Resolved', 'addFilter', 'notResolved']);
+    if (!S.unassignedCrit) items.push(['Unassigned critical', 'addFilter', 'unassignedCrit']);
+    SEV.filter(([id]) => !S.sev.includes(id)).forEach(([id, l]) => items.push([`Severity is ${l}`, 'addFilter', 'sev|' + id]));
+    DOMS.filter(d => !S.dom.includes(d)).forEach(d => items.push([`Domain is ${d}`, 'addFilter', 'dom|' + d]));
+    openMenu(el, items.length ? items : [['Every filter is already applied', 'noop', '', 'mu']]);
+    return 'keep';
+  },
+  noop: () => {},
+  addFilter: a => {
+    if (a === 'last7' || a === 'notResolved' || a === 'unassignedCrit') { S[a] = true; return; }
+    const [k, v] = a.split('|');
+    if (k === 'sev') S.sev = [...S.sev, v].sort((x, y) => 'chml'.indexOf(x) - 'chml'.indexOf(y));
+    if (k === 'dom') S.dom = [...S.dom, v];
+  },
   toggleUnowned: () => { S.unassignedCrit = !S.unassignedCrit; },
   sort: a => { S.sort = S.sort[0] === a ? [a, -S.sort[1]] : [a, a === 'name' || a === 'who' || a === 'status' ? 1 : -1]; },
   sel: a => { const id = +a; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); },
