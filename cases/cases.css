@@ -651,3 +651,8 @@ th.c-t button{justify-content:flex-end}
 #sevChips{align-items:start}
 #sevChips .chip{height:auto !important}
 #sevChips .chip .spk{height:52px !important;min-height:52px !important}
+
+/* Left nav is always collapsed to the icon rail (the prototype does not need the full menu). */
+.app{grid-template-columns:64px 1fr !important}
+#nav button{font-size:0 !important;justify-content:center !important;padding:9px 0 !important}
+.logo span{display:none !important}
