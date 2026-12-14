@@ -121,7 +121,7 @@ function renderFilters() {
   const f = [];
   if (S.last7) f.push(['last7', 'Last updated: <b>last 7 days</b>']);
   if (S.notResolved) f.push(['notResolved', 'Status is not <b>Resolved</b>']);
-  if (S.sev.length) f.push(['sev', 'Severity is <b>' + SEV.filter(s => S.sev.includes(s[0])).map(s => s[1]).join(' or ') + '</b>']);
+  if (S.sev.length) f.push(['sev', 'Severity is ' + SEV.filter(s => S.sev.includes(s[0])).map(s => `<b style="color:${s[2]}">${s[1]}</b>`).join(' or ')]);
   if (S.dom.length) f.push(['dom', 'Domain is <b>' + S.dom.join(' or ') + '</b>']);
   if (S.unassignedCrit) f.push(['unassignedCrit', '<b>Unassigned critical</b>']);
   $('#fChips').innerHTML = f.map(([k, t]) => `<span class="fchip">${t}<button data-act="rmf" data-arg="${k}" aria-label="Remove filter">×</button></span>`).join('')

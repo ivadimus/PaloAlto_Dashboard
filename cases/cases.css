@@ -482,3 +482,8 @@ td.c-status,td.c-who{vertical-align:middle}
 /* round: one pill language. Status pills and Assign to me share height, radius and type */
 .btn.sm,.c-who .btn{height:28px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:12px;font-weight:600;line-height:1}
 .st{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:600;line-height:1;min-width:104px;box-sizing:border-box}
+
+/* round: severity colours in the table, filter chips and counters */
+.c-sev .sev{color:var(--c)}
+.sev .si{filter:none}
+tr.crit .sev{color:var(--c)}
