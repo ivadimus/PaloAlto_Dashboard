@@ -43,7 +43,7 @@ const spark = (v, b) => { const lo = Math.min(...v, b[0]), hi = Math.max(...v, b
   return `<svg class="spk" viewBox="0 0 48 14" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="48" height="14" fill="#000"/><polyline points="${v.map((x, i) => `${i * 8},${Y(x)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; };
 /* Shared scale: every sparkline shows % deviation from its own usual, on one axis (-5% to +30%), with a 0% reference line. */
 const devOf = (v, u) => v.map(x => (x / u - 1) * 100);
-const DEV_LO = -5, DEV_HI = 30;
+const DEV_LO = -5, DEV_HI = 5;
 const sparkDev = (v, u) => { const Y = x => 12 - (Math.max(DEV_LO, Math.min(DEV_HI, x)) - DEV_LO) / (DEV_HI - DEV_LO) * 10, dv = devOf(v, u), y0 = Y(0);
   return `<svg class="spk" viewBox="0 0 48 14" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="48" height="14" fill="#000"/><line x1="0" x2="48" y1="${y0.toFixed(2)}" y2="${y0.toFixed(2)}" stroke="rgba(255,255,255,.28)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 3"/><polyline points="${dv.map((x, i) => `${i * 8},${Y(x).toFixed(2)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; };
 const delta = ([d, u, p10, p90]) => {
