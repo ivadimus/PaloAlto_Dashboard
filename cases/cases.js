@@ -44,7 +44,7 @@ const spark = (v, b) => { const lo = Math.min(...v, b[0]), hi = Math.max(...v, b
 const delta = ([d, u, p10, p90]) => {
   const cur = u + d, k = u >= 1000 ? 1000 : 1, odd = cur / k < p10 || cur / k > p90;
   const band = k === 1000 ? `${p10}K–${p90}K` : `${p10}–${p90}`;
-  const tip = `Normal band (gray): ${band} = 10th–90th percentile for Mondays 10:00–11:00 over the last 8 weeks. Usual (median): ${fmt(u)}. Unusual = outside the band. Sample data.`;
+  const tip = `Usual (median, same weekday and hour, last 8 weeks): ${fmt(u)}. Unusual = outside the 10th–90th percentile range ${band}. Sample data.`;
   const txt = d === 0 ? 'usual' : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} VS usual`;
   return `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : 'dl0'}${odd ? ' odd' : ''}" title="${tip}">${txt}</span>`; };
 const P = ['Maya Ronen', 'Dan Levi', 'Noa Katz', 'Eli Bar'];
