@@ -109,11 +109,11 @@ function renderSummary() {
   $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = TREND[d];
     return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span>${S.sev.length ? '' : spark(v, dd.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${S.sev.length ? '' : delta(dd)}</span></button>`; }).join('');
   const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'), uaSec = ua.filter(x => x.dom === 'Security').length;
-  $('#owner').hidden = S.unassignedCrit;
+  $('#owner').hidden = false;
   $('#owner').classList.toggle('good', !ua.length);
   if (!ua.length) { $('#owner').innerHTML = `<span class="oi ok">✓</span><div><b>Every critical case has an owner</b><small>checked 1 min ago</small></div>`; return; }
   $('#owner').innerHTML = `<span class="oi">${sevIcon('c')}</span><div><b>${ua.length} critical cases have no owner</b><small>${uaSec ? `${uaSec} of them ${uaSec === 1 ? 'is an active attack' : 'are active attacks'} (Security)` : 'All are vulnerabilities (Posture)'}</small></div>
-    <button class="btn pri" data-act="unassignedCrit">Show them</button><button class="btn" data-act="assignAllCrit">Assign all to me</button>`;
+    <button class="btn pri" data-act="toggleUnowned" aria-pressed="${S.unassignedCrit}">${S.unassignedCrit ? 'Show all' : 'Show them'}</button><button class="btn" data-act="assignAllCrit">Assign all to me</button>`;
 }
 
 /* ---------- filter chips ---------- */
@@ -283,6 +283,7 @@ const A = {
   rmf: a => { if (a === 'sev' || a === 'dom') S[a] = []; else S[a] = false; },
   clearAll: () => { S.sev = []; S.dom = []; S.last7 = false; S.notResolved = false; S.unassignedCrit = false; },
   unassignedCrit: () => { S.unassignedCrit = true; },
+  toggleUnowned: () => { S.unassignedCrit = !S.unassignedCrit; },
   sort: a => { S.sort = S.sort[0] === a ? [a, -S.sort[1]] : [a, a === 'name' || a === 'who' || a === 'status' ? 1 : -1]; },
   sel: a => { const id = +a; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); },
   selall: () => { const v = visible(), all = v.every(r => S.sel.has(r.id)); v.forEach(r => all ? S.sel.delete(r.id) : S.sel.add(r.id)); },
