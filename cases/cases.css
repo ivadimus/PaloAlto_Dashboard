@@ -736,3 +736,6 @@ table:not(.mt) td.c-score{padding-right:10px;padding-left:0}
 .rows-menu{display:inline-flex;align-items:center;margin-right:14px;color:#c9d3de;text-decoration:none}
 .rowsTop{display:flex;justify-content:flex-end;margin:0 0 12px}
 .rowsTop .rows-menu{height:32px;padding:0 14px}
+/* Final outline set: status pills, names and neutral Assign to me share one 1px 50% white outline, transparent fill */
+.st-new,.st-in,td.c-status .st:not(.st-resolved),.c-who .who-pill,.c-who .btn.sm:not(.pri){border:1px solid rgba(255,255,255,.5) !important;background:transparent !important}
+.c-who .btn.sm:not(.pri){color:#fff !important}
