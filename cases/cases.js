@@ -6,9 +6,9 @@ const short = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'K' : S
 /* ---------- severity scale: one order, one color, one icon ---------- */
 const SEV = [ // id, label, color, icon path
   ['c', 'Critical', '#ff4d6a', 'M3 9l5-4 5 4M3 13l5-4 5 4'],
-  ['h', 'High', '#ff8a3d', 'M3 11l5-4 5 4'],
-  ['m', 'Medium', '#f5c242', 'M4 8h8'],
-  ['l', 'Low', '#5aa9ff', 'M3 6l5 4 5-4']
+  ['h', 'High', '#c98a5c', 'M3 11l5-4 5 4'],
+  ['m', 'Medium', '#a3926a', 'M4 8h8'],
+  ['l', 'Low', '#7d93ad', 'M3 6l5 4 5-4']
 ];
 const sevOf = id => SEV.find(s => s[0] === id);
 const sevIcon = id => { const [, , c, p] = sevOf(id); return `<svg class="si" viewBox="0 0 16 16" aria-hidden="true"><path d="${p}" stroke="${c}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
@@ -22,6 +22,14 @@ const COUNT = { // domain -> severity -> count
   Initiative: { c: 0, h: 0, m: 1, l: 0, n: 0 }
 };
 const DOMS = ['Security', 'Posture', 'Initiative'];
+const TREND = { // last 7 days, and change in the last 24 h (illustrative)
+  c: [[11.5, 11.6, 11.7, 11.8, 11.8, 11.9, 12.2], 340], h: [[6.6, 6.5, 6.5, 6.4, 6.4, 6.4, 6.5], 60],
+  m: [[13.9, 13.8, 13.8, 13.7, 13.7, 13.6, 13.6], -80], l: [[9, 8, 8, 7, 7, 7, 7], 0],
+  Security: [[52, 55, 58, 60, 63, 62, 71], 9], Posture: [[31.6, 31.7, 31.8, 31.9, 32.0, 32.0, 32.3], 410], Initiative: [[1, 1, 1, 1, 1, 1, 1], 0]
+};
+const spark = v => { const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
+  return `<svg class="spk" viewBox="0 0 48 14" aria-hidden="true"><polyline points="${v.map((x, i) => `${i * 8},${12 - (x - lo) / r * 10}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`; };
+const delta = d => d === 0 ? '<span class="dl0">±0</span>' : `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span>`;
 
 /* ---------- sample rows (illustrative) ---------- */
 const P = ['Maya Ronen', 'Dan Levi', 'Noa Katz', 'Eli Bar'];
@@ -53,8 +61,24 @@ const ROWS = [
   [4152, 29, 'l', 'Browser extension with broad permissions on 4 endpoints', 'Security', 4, 'New', '', '06:31']
 ].map(([id, score, sev, name, dom, n, status, who, t]) => ({ id, score, sev, name, dom, n, status, who, t }));
 
+/* score = points from scoring rules, capped at 100 (breakdown illustrative) */
+function why(r) {
+  if (r.score == null) return [];
+  const sec = r.dom === 'Security', top = r.sev === 'c' ? 40 : r.sev === 'h' ? 30 : r.sev === 'm' ? 20 : 10;
+  const a = sec ? [[`${sevOf(r.sev)[1]} issue in case`, top], [/PROD|DB|FIN|DC-/.test(r.name) ? 'Crown-jewel asset involved' : 'User endpoint involved', /PROD|DB|FIN|DC-/.test(r.name) ? 25 : 12], [r.n > 5 ? `Multi-stage attack (${r.n} issues)` : 'Single-stage activity', r.n > 5 ? 20 : 8]]
+    : [[`${sevOf(r.sev)[1]} CVE / misconfiguration`, top], [/exploit|in the wild/i.test(r.name) ? 'Exploited in the wild' : 'No known exploit', /exploit|in the wild/i.test(r.name) ? 25 : 5], [`Exposure: ${fmt(r.n)} ${r.n === 1 ? 'asset' : 'assets'}`, Math.min(25, Math.round(Math.log10(r.n + 1) * 7))]];
+  const s = a.reduce((x, [, p]) => x + p, 0); a.push(['Other rules', r.score - s]);
+  return a.filter(([, p]) => p > 0 || p < 0);
+}
+const NOW = 10 * 60 + 45; // prototype clock: Nov 10, 10:45
+const ago = t => { const [h, m] = t.split(':').map(Number), d = NOW - (h * 60 + m); return d < 60 ? `${d} min ago` : `${Math.floor(d / 60)} h ${d % 60 ? (d % 60) + ' min ' : ''}ago`; };
+
 /* ---------- state ---------- */
-const S = { sev: [], dom: [], sort: ['score', -1], sel: new Set(), last7: true, notResolved: true, unassignedCrit: false, updates: 12 };
+const S = { sev: [], dom: [], sort: ['score', -1], sel: new Set(), last7: true, notResolved: true, unassignedCrit: false, updates: 12, group: true, morePosture: false, open: null };
+/* filters live in the URL, so opening a case and coming back keeps them */
+const KEEP = ['sev', 'dom', 'sort', 'last7', 'notResolved', 'unassignedCrit', 'group'];
+try { Object.assign(S, JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}')); } catch (e) {}
+const saveHash = () => history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(Object.fromEntries(KEEP.map(k => [k, S[k]])))));
 
 /* ---------- nav ---------- */
 const NAV = ['Dashboards & Reports', 'Cases & Issues', 'Investigation & Response', 'Threat Management', 'Posture Management', 'Inventory', 'Modules', 'Agentic Assistant Hub'];
@@ -75,14 +99,16 @@ function visible() {
 
 /* ---------- summary row (replaces two donuts) ---------- */
 function renderSummary() {
-  const max = Math.max(...SEV.map(([id]) => sevCount(id)), 1);
-  $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id);
-    return `<button class="chip${on ? ' on' : ''}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><i style="width:${n / max * 100}%"></i></button>`; }).join('')
-;
+  const all = !S.dom.length || S.dom.length === 3;
+  $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id), [v, d] = TREND[id];
+    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? spark(v) + delta(id === 'c' ? d : d) : ''}</span></button>`; }).join('');
   $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity` : '';
-  const dmax = Math.max(...DOMS.map(domCount), 1);
-  $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d);
-    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><i style="width:${Math.max(2, n / dmax * 100)}%"></i></button>`; }).join('');
+  $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = TREND[d];
+    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${S.sev.length ? '' : spark(v) + delta(dd)}</span></button>`; }).join('');
+  const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'), uaSec = ua.filter(x => x.dom === 'Security').length;
+  $('#owner').hidden = S.unassignedCrit || !ua.length;
+  $('#owner').innerHTML = `<span class="oi">${sevIcon('c')}</span><div><b>${ua.length} critical cases have no owner</b><small>${uaSec ? `${uaSec} of them ${uaSec === 1 ? 'is an active attack' : 'are active attacks'} (Security)` : 'All are vulnerabilities (Posture)'}</small></div>
+    <button class="btn pri" data-act="unassignedCrit">Show them</button><button class="btn" data-act="assignAllCrit">Assign all to me</button>`;
 }
 
 /* ---------- filter chips ---------- */
@@ -93,9 +119,8 @@ function renderFilters() {
   if (S.sev.length) f.push(['sev', 'Severity is <b>' + SEV.filter(s => S.sev.includes(s[0])).map(s => s[1]).join(' or ') + '</b>']);
   if (S.dom.length) f.push(['dom', 'Domain is <b>' + S.dom.join(' or ') + '</b>']);
   if (S.unassignedCrit) f.push(['unassignedCrit', '<b>Unassigned critical</b>']);
-  const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved').length;
   $('#fChips').innerHTML = f.map(([k, t]) => `<span class="fchip">${t}<button data-act="rmf" data-arg="${k}" aria-label="Remove filter">×</button></span>`).join('')
-    + (S.unassignedCrit ? '' : `<button class="fchip sug" data-act="unassignedCrit">${sevIcon('c')}<b>${ua}</b>&nbsp;unassigned critical</button>`);
+;
   $('#clearAll').hidden = !f.length;
 }
 
@@ -111,31 +136,60 @@ function renderBar() {
        <button class="btn" data-act="bulk" data-arg="agent">Dispatch agent</button>
        <button class="btn ghost" data-act="menu" data-arg="more" aria-label="More actions">⋯</button>
        <button class="lnk" data-act="selnone">Clear</button>`
-    : `<span>Showing <b>${visible().length}</b> of <b>${fmt(total())}</b> cases</span><span class="dot">·</span><span>Sorted by <b>${({ score: 'Score', sev: 'Severity', name: 'Case', status: 'Status', who: 'Assignee', t: 'Last updated' })[S.sort[0]]}, ${S.sort[1] < 0 ? 'highest first' : 'lowest first'}</b></span>
-       <span class="sp"></span>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><button class="lnk" data-act="refresh">Refresh</button>` : '<span class="mu">Up to date</span>'}`;
+    : `<span>Showing <b>${visible().length}</b> of <b>${fmt(total())}</b> cases</span><span class="dot">·</span><span>Sorted by <b>${({ score: 'Score', sev: 'Severity', name: 'Case', status: 'Status', who: 'Assignee', t: 'Last updated' })[S.sort[0]]}, ${S.sort[0] === 't' ? (S.sort[1] < 0 ? 'newest first' : 'oldest first') : S.sort[1] < 0 ? 'highest first' : 'lowest first'}</b>${S.group ? ' within each domain' : ''}</span>
+       <span class="sp"></span><label class="gt"><input type="checkbox" data-act="group" ${S.group ? 'checked' : ''}> Group by domain</label>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><button class="lnk" data-act="refresh">Refresh</button>` : '<span class="mu">Up to date</span>'}`;
 }
 
 /* ---------- table ---------- */
-const COLS = [['score', 'Score', 5], ['sev', 'Severity', 3], ['name', 'Case', 4], ['status', 'Status'], ['who', 'Assignee', 7], ['t', 'Updated']];
+const COLS = [['score', 'Score', 5], ['sev', 'Severity', 3], ['name', 'Case', 4], ['status', 'Status'], ['who', 'Assignee'], ['t', 'Updated']];
+const DOMLINE = { Security: 'Active attacks to investigate', Posture: 'Vulnerabilities and misconfigurations to patch', Initiative: 'Planned remediation projects' };
+function rowHTML(r, first) {
+  const crit = r.sev === 'c', un = !r.who;
+  return `<tr class="${S.sel.has(r.id) ? 'sel' : ''}${S.open === r.id ? ' opn' : ''}${r.status === 'Resolved' ? ' res' : ''}${crit ? ' crit' : ''}" data-id="${r.id}" tabindex="0">
+      <td class="cb"><input type="checkbox" aria-label="Select case ${r.id}" data-act="sel" data-arg="${r.id}" ${S.sel.has(r.id) ? 'checked' : ''}></td>
+      <td class="c-score">${r.score == null ? '<span class="mu" title="Initiative cases have no score">—</span>' : `<button class="sc" data-act="why" data-arg="${r.id}" aria-label="Score ${r.score}: why?">${r.score}</button>`}</td>
+      <td class="c-sev">${sevTag(r.sev)}</td>
+      <td class="c-name"><span class="nm">${r.name}</span><small>#${r.id} · ${S.group ? '' : r.dom + ' · '}${fmt(r.n)} ${r.dom === 'Security' ? (r.n === 1 ? 'issue' : 'issues') : (r.n === 1 ? 'asset' : 'assets')}</small></td>
+      <td class="c-status"><span class="st st-${r.status.split(' ')[0].toLowerCase()}">${r.status}</span></td>
+      <td class="c-who">${r.who ? `<span class="av">${r.who === 'You' ? 'ME' : r.who.split(' ').map(w => w[0]).join('')}</span>${r.who}` : `<span class="un${crit ? ' hot' : ''}">${crit ? '! ' : ''}Unassigned</span><button class="btn sm${crit ? ' pri' : ''}" data-act="me" data-arg="${r.id}">Assign to me</button>`}</td>
+      <td class="c-t" title="Nov 10 2026, ${r.t}">${ago(r.t)}</td>
+      <td class="c-act" ${first ? 'data-pin="10"' : ''}><button class="btn sm" data-act="open" data-arg="${r.id}">Open</button><button class="rm" data-act="ctx" data-arg="${r.id}" aria-label="More actions for case ${r.id}" aria-haspopup="menu">⋯</button></td></tr>`;
+}
 function renderTable() {
   const rows = visible(), all = rows.length && rows.every(r => S.sel.has(r.id));
   $('#thead').innerHTML = `<th class="cb"><input type="checkbox" aria-label="Select all" data-act="selall" ${all ? 'checked' : ''}></th>`
     + COLS.map(([k, l, pin]) => { const on = S.sort[0] === k;
-      return `<th class="c-${k}${on ? ' sorted' : ''}" ${pin ? `data-pin="${pin}"` : ''} aria-sort="${on ? (S.sort[1] < 0 ? 'descending' : 'ascending') : 'none'}"><button data-act="sort" data-arg="${k}">${l}<span class="ar">${on ? (S.sort[1] < 0 ? '↓' : '↑') : '↕'}</span></button></th>`; }).join('') + '<th class="c-m"><span class="vh">Row actions</span></th>';
-  $('#tbody').innerHTML = rows.length ? rows.map(r => `<tr class="${S.sel.has(r.id) ? 'sel' : ''}${r.status === 'Resolved' ? ' res' : ''}" data-id="${r.id}" tabindex="0">
-      <td class="cb"><input type="checkbox" aria-label="Select case ${r.id}" data-act="sel" data-arg="${r.id}" ${S.sel.has(r.id) ? 'checked' : ''}></td>
-      <td class="c-score">${r.score == null ? '<span class="mu" title="Initiative cases have no score">—</span>' : `<b>${r.score}</b><span class="sb"><i style="width:${r.score}%;background:#c9d3de"></i></span>`}</td>
-      <td class="c-sev">${sevTag(r.sev)}</td>
-      <td class="c-name"><span class="nm">${r.name}</span><small>#${r.id} · ${r.dom} · ${fmt(r.n)} ${r.dom === 'Posture' || r.dom === 'Initiative' ? (r.n === 1 ? 'asset' : 'assets') : (r.n === 1 ? 'issue' : 'issues')}</small></td>
-      <td class="c-status"><span class="st st-${r.status.split(' ')[0].toLowerCase()}">${r.status}</span></td>
-      <td class="c-who">${r.who ? `<span class="av">${r.who.split(' ').map(w => w[0]).join('')}</span>${r.who}` : `<span class="un">Unassigned</span><button class="lnk am" data-act="me" data-arg="${r.id}">Assign to me</button>`}</td>
-      <td class="c-t">Nov 10, ${r.t}</td>
-      <td class="c-m"><button class="rm" data-act="ctx" data-arg="${r.id}" aria-label="Actions for case ${r.id}" aria-haspopup="menu">⋯</button></td></tr>`).join('')
-    : `<tr><td colspan="8" class="empty">No cases match these filters. <button class="lnk" data-act="clearAll">Clear all filters</button></td></tr>`;
+      return `<th class="c-${k}${on ? ' sorted' : ''}" ${pin ? `data-pin="${pin}"` : ''} aria-sort="${on ? (S.sort[1] < 0 ? 'descending' : 'ascending') : 'none'}"><button data-act="sort" data-arg="${k}">${l}<span class="ar">${on ? (S.sort[1] < 0 ? '↓' : '↑') : '↕'}</span></button>${k === 'score' ? '<button class="qh" data-act="scoreHelp" aria-label="How is Score calculated?">?</button>' : ''}</th>`; }).join('') + '<th class="c-act"><span class="vh">Actions</span></th>';
+  let html = '', first = true;
+  if (!rows.length) html = `<tr><td colspan="8" class="empty">No cases match these filters. <button class="lnk" data-act="clearAll">Clear all filters</button></td></tr>`;
+  else if (!S.group) html = rows.map(r => { const h = rowHTML(r, first); first = false; return h; }).join('');
+  else DOMS.forEach(d => {
+    let g = rows.filter(r => r.dom === d); if (!g.length) return;
+    const limit = d === 'Posture' && !S.morePosture && g.length > 5, shown = limit ? g.slice(0, 5) : g;
+    const tot = (S.sev.length ? S.sev : ['c', 'h', 'm', 'l', 'n']).reduce((a, s) => a + COUNT[d][s], 0);
+    html += `<tr class="grp-row g-${d}"><td colspan="8" ${d === 'Security' ? 'data-pin="9"' : ''}><b>${d}</b><span>${DOMLINE[d]}</span><em>${fmt(tot)} ${tot === 1 ? 'case' : 'cases'}</em></td></tr>`
+      + shown.map(r => { const h = rowHTML(r, first); first = false; return h; }).join('')
+      + (limit ? `<tr class="more-row"><td colspan="8"><button class="lnk" data-act="morePosture">Show ${g.length - 5} more Posture cases in this sample</button> <span class="mu">· or open the Posture view to work through all ${short(tot)}</span></td></tr>` : '');
+  });
+  $('#tbody').innerHTML = html;
   $('#foot').innerHTML = rows.length ? `Sample of ${rows.length} rows shown in this prototype · <button class="lnk" data-act="toast" data-arg="Loads the next 50 cases (prototype)">Load 50 more</button>` : '';
 }
 
-function render() { renderSummary(); renderFilters(); renderBar(); renderTable(); placePins(); }
+/* ---------- case drawer: open without losing the list ---------- */
+function renderDrawer() {
+  const d = $('#case'), r = ROWS.find(x => x.id === S.open);
+  d.classList.toggle('open', !!r); if (!r) return;
+  const w = why(r);
+  d.innerHTML = `<div class="ch"><button class="lnk" data-act="closeCase">‹ All Cases <span class="mu">· filters kept</span></button><button class="x" data-act="closeCase" aria-label="Close case">×</button></div>
+    <div class="cb2"><div class="cid">#${r.id} · ${r.dom}</div><h2>${r.name}</h2>
+    <div class="cmeta">${sevTag(r.sev)}<span class="st st-${r.status.split(' ')[0].toLowerCase()}">${r.status}</span><span>${r.who ? 'Owner: <b>' + r.who + '</b>' : '<span class="un hot">Unassigned</span>'}</span></div>
+    <div class="cacts">${r.who ? '' : `<button class="btn pri" data-act="me" data-arg="${r.id}">Assign to me</button>`}<button class="btn" data-act="toast" data-arg="Status changed (prototype)">Change status</button><button class="btn" data-act="toast" data-arg="Investigation agent dispatched (prototype)">Dispatch agent</button></div>
+    ${r.score == null ? '' : `<h3>Why score ${r.score}</h3>${scoreTable(w, r.score)}`}
+    <p class="mu small">Full investigation view (issues, timeline, causality) opens here in the product.</p></div>`;
+}
+const scoreTable = (w, s) => `<div class="wt">${w.map(([l, p]) => `<div><span>${l}</span><i style="width:${Math.max(0, p) / 40 * 100}%"></i><b>+${p}</b></div>`).join('')}<div class="tot"><span>Score</span><i></i><b>${s} / 100</b></div></div>`;
+
+function render() { renderSummary(); renderFilters(); renderBar(); renderTable(); renderDrawer(); saveHash(); placePins(); }
 
 /* ---------- menus ---------- */
 const MENUS = {
@@ -157,7 +211,7 @@ function openMenu(anchor, items, ctx) {
 const closeMenu = () => { $('#ctx').hidden = true; menuFor = null; };
 function rowMenu(anchor, id) {
   const r = ROWS.find(x => x.id === id), s = sevOf(r.sev)[1];
-  openMenu(anchor, [['View case', 'open', id], ['Assign to me', 'me', id], ['Copy case URL', 'toast', 'Case URL copied'], ['-'], [`Show only ${s}`, 'only', r.sev], [`Hide ${s}`, 'hide', r.sev], ['More actions…', 'toast', 'Change severity, star, score, dispatch agent… (prototype)', 'mu']], id);
+  openMenu(anchor, [['Change status…', 'toast', 'Status menu (prototype)'], ['Copy case URL', 'toast', 'Case URL copied'], ['-'], [`Show only ${s}`, 'only', r.sev], [`Hide ${s}`, 'hide', r.sev], ['More actions…', 'toast', 'Change severity, star, score, dispatch agent… (prototype)', 'mu']], id);
 }
 
 /* ---------- toast ---------- */
@@ -182,8 +236,14 @@ const A = {
   selall: () => { const v = visible(), all = v.every(r => S.sel.has(r.id)); v.forEach(r => all ? S.sel.delete(r.id) : S.sel.add(r.id)); },
   selnone: () => S.sel.clear(),
   refresh: () => { S.updates = 0; toast('Table refreshed'); },
-  me: a => { snap(); ROWS.find(x => x.id === +a).who = 'You'; toast(`Case #${a} assigned to you`, true); },
-  open: a => toast(`Opens case #${a} (prototype)`),
+  me: a => { snap(); ROWS.find(x => x.id === +a).who = 'You'; S.sel.delete(+a); toast(`Case #${a} assigned to you`, true); },
+  open: a => { S.open = +a; },
+  closeCase: () => { S.open = null; },
+  group: () => { S.group = !S.group; },
+  morePosture: () => { S.morePosture = true; },
+  assignAllCrit: () => { snap(); const ids = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'); ids.forEach(r => r.who = 'You'); toast(`${ids.length} critical cases assigned to you`, true); },
+  why: (a, el) => { const r = ROWS.find(x => x.id === +a); const m = $('#ctx'); m.innerHTML = `<div class="pop"><b>Why ${r.score}</b>${scoreTable(why(r), r.score)}<small>Points come from scoring rules. Breakdown is illustrative.</small></div>`; m.hidden = false; const b = el.getBoundingClientRect(); m.style.left = b.left + 'px'; m.style.top = (b.bottom + 6 + m.offsetHeight > innerHeight ? b.top - m.offsetHeight - 6 : b.bottom + 6) + 'px'; return 'keep'; },
+  scoreHelp: (a, el) => { const m = $('#ctx'); m.innerHTML = `<div class="pop"><b>How Score works</b><p>0–100. Each matching scoring rule adds points: severity of the worst issue, how critical the asset is, signs of an active or multi-stage attack, exploit in the wild, number of exposed assets.</p><p>Click any score to see its points.</p><small>Range and rules shown here are assumptions for the prototype.</small></div>`; m.hidden = false; const b = el.getBoundingClientRect(); m.style.left = b.left + 'px'; m.style.top = b.bottom + 6 + 'px'; return 'keep'; },
   only: a => { S.sev = [a]; },
   hide: a => { S.sev = (S.sev.length ? S.sev : ['c', 'h', 'm', 'l']).filter(x => x !== a); },
   ctx: (a, el) => { rowMenu(el, +a); return 'keep'; },
@@ -197,19 +257,19 @@ const A = {
 };
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
-  if (!t) { if (!e.target.closest('#ctx')) closeMenu(); const tr = e.target.closest('#tbody tr[data-id]'); if (tr) A.open(tr.dataset.id); return; }
+  if (!t) { if (!e.target.closest('#ctx')) closeMenu(); const tr = e.target.closest('#tbody tr[data-id]'); if (tr) { A.open(tr.dataset.id); render(); } return; }
   const r = A[t.dataset.act]?.(t.dataset.arg, t);
   if (r !== 'keep') { closeMenu(); render(); }
 });
 document.addEventListener('contextmenu', e => { const tr = e.target.closest('#tbody tr[data-id]'); if (!tr) return; e.preventDefault(); const r = { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, bottom: e.clientY }) }; rowMenu(r, +tr.dataset.id); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('#ctx').hidden) closeMenu(); else if (S.sel.size) { S.sel.clear(); render(); } else panel(false); }
+  if (e.key === 'Escape') { if (!$('#ctx').hidden) closeMenu(); else if (S.open) { S.open = null; render(); } else if (S.sel.size) { S.sel.clear(); render(); } else panel(false); }
   const tr = e.target.closest?.('#tbody tr[data-id]');
-  if (tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (e.key === ' ') { A.sel(tr.dataset.id); render(); $(`#tbody tr[data-id="${tr.dataset.id}"]`).focus(); } else A.open(tr.dataset.id); }
+  if (tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (e.key === ' ') { A.sel(tr.dataset.id); render(); $(`#tbody tr[data-id="${tr.dataset.id}"]`).focus(); } else { A.open(tr.dataset.id); render(); } }
 });
 
 /* ---------- before / after + explanation ---------- */
-const BEFORE_PINS = { 1: [27, 15], 2: [93, 19.5], 3: [64, 21], 4: [63, 47.6], 5: [25, 47.6], 6: [56, 54], 7: [88, 47.6], 8: [69, 42.6] };
+const BEFORE_PINS = { 9: [66, 72], 10: [21, 52.5], 1: [27, 15], 2: [93, 19.5], 3: [64, 21], 4: [63, 47.6], 5: [25, 47.6], 6: [56, 54], 7: [88, 47.6], 8: [69, 42.6] };
 function setView(v) {
   $('#vBefore').hidden = v !== 'before'; $('#vAfter').hidden = v !== 'after';
   $('#bBefore').setAttribute('aria-pressed', v === 'before'); $('#bAfter').setAttribute('aria-pressed', v === 'after');

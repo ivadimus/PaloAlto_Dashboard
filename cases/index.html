@@ -7,7 +7,7 @@
 <meta name="description" content="A working prototype of a redesigned All Cases triage table for Cortex XDR / XSIAM, with a Before/After switch and a numbered explanation of every change.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cases.css?v=202612141244">
+<link rel="stylesheet" href="cases.css?v=202612141525">
 </head>
 <body>
 
@@ -46,14 +46,16 @@
 
         <section class="sum" aria-label="Case summary. Click a counter to filter the table">
           <div class="grp">
-            <div class="gh">Severity <small>open cases · click to filter</small><small id="noSev"></small></div>
+            <div class="gh">Severity <small>open cases · 7-day trend · change in 24 h · click to filter</small><small id="noSev"></small></div>
             <div class="chips" id="sevChips" data-pin="2"></div>
           </div>
           <div class="grp dom" data-pin="1">
-            <div class="gh">Domain</div>
+            <div class="gh">Domain <small>7 days · 24 h</small></div>
             <div class="chips" id="domChips"></div>
           </div>
         </section>
+
+        <div class="owner" id="owner" data-pin="7" role="region" aria-label="Unowned critical cases"></div>
 
         <div class="filters" data-pin="8">
           <span class="fl">Filters</span><span id="fChips"></span>
@@ -77,55 +79,66 @@
 </main>
 
 <div class="menu" id="ctx" role="menu" hidden></div>
+<aside class="case" id="case" aria-label="Case"></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<button class="xtab" id="xtab" aria-controls="xpanel" aria-expanded="false"><span class="d">8</span>Explanation</button>
+<button class="xtab" id="xtab" aria-controls="xpanel" aria-expanded="false"><span class="d">10</span>Explanation</button>
 <aside class="xpanel" id="xpanel" aria-label="Explanation of the redesign">
   <div class="dh"><h2>What changed and why</h2><button class="x" id="xClose" aria-label="Close explanation">×</button></div>
   <div class="db">
     <p class="lead">All Cases is a <b>triage table</b>, not a monitoring dashboard. The analyst’s job here is: <b>find the most urgent case, narrow the list, act on it.</b> Every change serves one of those three tasks.</p>
-    <p class="small">Numbers on the screen match the cards below. Switch Before / After to compare the same spot.</p>
+    <p class="small">Pins 1–10 on the screen match the cards below. Switch Before / After to compare the same spot.</p>
 
-    <div class="xi" id="x1"><div class="hd"><span class="n">1</span><b>Two donuts → one filter row</b></div><dl>
-      <dt>Before</dt><dd>Two donut charts, both showing the same 32,404, took the top third of the screen. The Domain donut was 99.8% Posture, so it said nothing. The severity legend did not even add up to the total (at most ~32,355 of 32,404).</dd>
-      <dt>After</dt><dd>One compact row of counters with length bars. A click applies the filter to the table; the selected chip stays highlighted. The difference is shown honestly as “without severity”.</dd>
-      <dt>Why</dt><dd>Length is read more precisely than angle or area. The summary now does work (filters) instead of decorating, and the table moves up.</dd></dl></div>
+    <div class="xi" id="x1"><div class="hd"><span class="n">1</span><b>Two donuts → counters with a baseline</b></div><dl>
+      <dt>Before</dt><dd>Two donut charts, both showing the same 32,404, took the top third of the screen. The Domain donut was 99.8% Posture. The severity legend did not even add up to the total (at most ~32,355).</dd>
+      <dt>After</dt><dd>One row of counters. Each has a tiny 7-day sparkline (no axes) and the change in the last 24 h, e.g. Critical 12.2K +340. A click filters the table.</dd>
+      <dt>Why</dt><dd>A number without comparison is empty: 12.2K alone can’t say “normal” or “growing”. Decorative underline bars were removed: they encoded only color (data-ink without data).</dd></dl></div>
 
     <div class="xi" id="x2"><div class="hd"><span class="n">2</span><b>Severity in its natural order</b></div><dl>
       <dt>Before</dt><dd>Legend read Critical, Medium, High, Low.</dd>
       <dt>After</dt><dd>Critical, High, Medium, Low, everywhere: chips, sort, menus.</dd>
       <dt>Why</dt><dd>Consistency and standards (heuristic #4). Ordered scales are compared top-down; a swapped pair forces re-reading.</dd></dl></div>
 
-    <div class="xi" id="x3"><div class="hd"><span class="n">3</span><b>Distinct colors plus an icon</b></div><dl>
+    <div class="xi" id="x3"><div class="hd"><span class="n">3</span><b>Bright color only for Critical</b></div><dl>
       <dt>Before</dt><dd>High (pink) and Critical (red) were hard to tell apart; the legend had no icon.</dd>
-      <dt>After</dt><dd>Red, orange, yellow, blue, and each level has its own chevron icon (▲▲, ▲, –, ▼) in the chips and the table.</dd>
-      <dt>Why</dt><dd>Never rely on color alone (about 8% of men have a color-vision deficiency). The icon carries the meaning; color only speeds it up.</dd></dl></div>
+      <dt>After</dt><dd>Only Critical is bright red (icon, word, a red edge on the row). High, Medium and Low are muted. Every level keeps its own icon (▲▲, ▲, –, ▼).</dd>
+      <dt>Why</dt><dd>Highlight only the exception. When everything is colored, nothing stands out. The icon carries meaning for color-blind users.</dd></dl></div>
 
-    <div class="xi" id="x4"><div class="hd"><span class="n">4</span><b>Full case names</b></div><dl>
+    <div class="xi" id="x4"><div class="hd"><span class="n">4</span><b>Full case names, relative time</b></div><dl>
       <dt>Before</dt><dd>“Vulnerability CVE-…” and “Nov 10th 2026 10:0…” were cut, so every row looked the same.</dd>
-      <dt>After</dt><dd>The name column is the widest and wraps to two lines: CVE number, product, affected hosts. Dates are short (“Nov 10, 10:04”).</dd>
-      <dt>Why</dt><dd>To compare rows the analyst needs the unique part. In a CVE case that is the number, which was exactly what got cut.</dd></dl></div>
+      <dt>After</dt><dd>Names wrap to two lines with the CVE number visible. Time is relative (“7 min ago”), exact time on hover. Secondary text is brighter (≥7:1).</dd>
+      <dt>Why</dt><dd>The unique part is what the analyst compares. Seven identical timestamps (a bulk import) carried no information; “how long ago” does.</dd></dl></div>
 
-    <div class="xi" id="x5"><div class="hd"><span class="n">5</span><b>Sorted by Score by default</b></div><dl>
-      <dt>Before</dt><dd>Sorted by Last updated. A 7-day filter still left 32k cases with no order of importance.</dd>
-      <dt>After</dt><dd>Score, highest first, with a visible ↓ arrow and a line saying how the table is sorted. Score has a 0–100 bar.</dd>
-      <dt>Why</dt><dd>The first question is “what do I take first?”. The top row should answer it without any action.</dd>
-      <dt>Assumption</dt><dd>Score range 0–100 is my assumption for the bar.</dd></dl></div>
+    <div class="xi" id="x5"><div class="hd"><span class="n">5</span><b>Score you can trust</b></div><dl>
+      <dt>Before</dt><dd>Sorted by Last updated. Score was a bare number in a gray box, with no explanation.</dd>
+      <dt>After</dt><dd>Sorted by Score, highest first, with a visible ↓. “?” explains how Score works; clicking any score shows its points (e.g. Critical issue +40, crown-jewel asset +25, multi-stage attack +20). The mini bar from round 1 is gone.</dd>
+      <dt>Why</dt><dd>The sort order is only as trusted as the number behind it. The bar added ink but no information (94 and 72 looked alike).</dd>
+      <dt>Assumption</dt><dd>Range 0–100 and the rule breakdown are illustrative; Cortex computes Score from scoring rules.</dd></dl></div>
 
     <div class="xi" id="x6"><div class="hd"><span class="n">6</span><b>Visible bulk actions</b></div><dl>
       <dt>Before</dt><dd>A 13-item context menu held everything, including frequent actions.</dd>
       <dt>After</dt><dd>Select rows and an action bar appears above the table: Change status, Assign, Severity, Dispatch agent. The row menu keeps 6 items.</dd>
       <dt>Why</dt><dd>Recognition rather than recall (heuristic #6). Frequent actions are seen, rare ones are one click away.</dd></dl></div>
 
-    <div class="xi" id="x7"><div class="hd"><span class="n">7</span><b>Ownership is visible</b> <em>my addition</em></div><dl>
+    <div class="xi" id="x7"><div class="hd"><span class="n">7</span><b>Unowned critical cases come first</b> <em>my addition, strengthened</em></div><dl>
       <dt>Before</dt><dd>The Assignee column was empty in every row; empty looked like “no data”.</dd>
-      <dt>After</dt><dd>“Unassigned” is written out, and the row shows “Assign to me” on hover. A filter chip counts unassigned critical cases.</dd>
-      <dt>Why</dt><dd>An unowned critical case is the real risk in a SOC queue. Making it visible turns a blank into a task.</dd></dl></div>
+      <dt>After</dt><dd>A red banner: “7 critical cases have no owner · 1 is an active attack”, with Show them and Assign all to me. In rows, critical “! Unassigned” is red and bold with a red Assign to me.</dd>
+      <dt>Why</dt><dd>This is the most actionable number on the screen, so it gets the most visual weight. An unowned ransomware case is the real risk in a SOC queue.</dd></dl></div>
 
     <div class="xi" id="x8"><div class="hd"><span class="n">8</span><b>Filters read as a sentence</b> <em>my addition</em></div><dl>
       <dt>Before</dt><dd>Two filter pills and a dangling “OR” with nothing after it.</dd>
       <dt>After</dt><dd>Each filter is a removable chip with plain words (“Status is not Resolved”), plus Clear all.</dd>
       <dt>Why</dt><dd>A logic operator without a second operand looks like a bug and makes the user doubt the result count.</dd></dl></div>
+
+    <div class="xi" id="x9"><div class="hd"><span class="n">9</span><b>Attacks and vulnerabilities apart</b></div><dl>
+      <dt>Before</dt><dd>One list, one Score: CVE cases on thousands of assets were mixed with live attacks. Three of the top five critical rows were CVEs; ransomware sat in row 2 with no owner.</dd>
+      <dt>After</dt><dd>Grouped by domain (on by default): Security “active attacks to investigate” first, then Posture “vulnerabilities to patch” (top 5, then Show more). Score sorts inside each group. A switch turns grouping off.</dd>
+      <dt>Why</dt><dd>Two different jobs: an attack needs an investigator now, a CVE needs a patch cycle. Small multiples let each be compared with its own kind, instead of letting one number decide for the analyst.</dd></dl></div>
+
+    <div class="xi" id="x10"><div class="hd"><span class="n">10</span><b>Act on the row, keep the list</b></div><dl>
+      <dt>Before</dt><dd>Assigning case 94 took three clicks through a ⋯ menu; opening a case left the list.</dd>
+      <dt>After</dt><dd>Visible Open and Assign to me on every row. Open slides the case in from the right; “‹ All Cases · filters kept” returns to the same list. Filters live in the URL, so Back and reload keep them too.</dd>
+      <dt>Why</dt><dd>Triage is a loop: open, decide, return, next. Losing filters on every return breaks the loop.</dd></dl></div>
 
     <h3>Design review: mentor feedback and what I changed</h3>
     <p class="small"><b>Round 1</b> (Data Tables: four major user tasks; 10 Usability Heuristics #4, #6; Choosing Chart Types):</p>
@@ -136,6 +149,16 @@
       <tr><td>Truncated names and dates.</td><td><b>Accepted.</b> Full names wrap; short dates. (#4)</td></tr>
       <tr><td>“Last 7D” does not prioritize 32k cases.</td><td><b>Accepted.</b> Default sort by Score with a visible arrow. (#5)</td></tr>
       <tr><td><b>Minor.</b> 13-item context menu; frequent actions hidden.</td><td><b>Accepted.</b> Action bar on selection; menu cut to 6. (#6)</td></tr>
+    </tbody></table>
+    <p class="small"><b>Round 2</b> (two reviewers. <i>The Visual Display of Quantitative Information</i> and <i>Envisioning Information</i>: data-ink, numbers need comparison, small multiples. <i>Information Dashboard Design</i>: highlight only exceptions, monitoring apart from analysis):</p>
+    <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
+      <tr><td><b>Critical.</b> Score mini-bar adds ink, not data; Score is never explained.</td><td><b>Accepted.</b> Bar removed; “?” on the header and a points breakdown on every score. (#5)</td></tr>
+      <tr><td><b>Critical.</b> No action on the row; assigning case 94 takes three clicks; keep filters on navigation.</td><td><b>Accepted.</b> Open and Assign to me on each row; case opens in a side panel; filters in the URL. (#10)</td></tr>
+      <tr><td>Severity counters have no baseline; underline bars encode only color.</td><td><b>Accepted.</b> 7-day sparkline without axes and the 24 h change; bars removed. (#1)</td></tr>
+      <tr><td>Security and Posture mixed under one Score.</td><td><b>Accepted.</b> Grouped by domain by default, Security first, with a switch. (#9)</td></tr>
+      <tr><td>“7 unassigned critical” looks like any other chip.</td><td><b>Accepted.</b> Red banner with Show them and Assign all to me; red “! Unassigned” in rows. (#7)</td></tr>
+      <tr><td>High vs Critical still weakly different.</td><td><b>Accepted.</b> Only Critical stays bright; High, Medium, Low muted. (#3)</td></tr>
+      <tr><td>Small gray text near the limit; identical timestamps.</td><td><b>Accepted.</b> Secondary text brightened; relative time with exact time on hover. (#4)</td></tr>
     </tbody></table>
     <p class="small">Test the reviewer suggested: 5 analysts, task “find the most urgent case”, measure time. Prediction: Before needs a sort click or a scan; After the answer is row 1.</p>
 
@@ -149,6 +172,6 @@
   </div>
 </aside>
 
-<script src="cases.js?v=202612141244"></script>
+<script src="cases.js?v=202612141525"></script>
 </body>
 </html>
