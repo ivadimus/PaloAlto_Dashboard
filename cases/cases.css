@@ -570,3 +570,6 @@ td.c-t{font-size:12px;vertical-align:middle}
 /* Status pills: New = light-blue outline and text; Resolved = bright green so it reads at a glance. */
 .st-new{color:#7fc2ff;border:1px solid #7fc2ff}
 .st-resolved{color:#3ef08a;border:1px solid #3ef08a;background:rgba(62,240,138,.08)}
+
+/* Unassigned sits under Assign to me, centred on the button. */
+.c-who .un,.c-who .un.hot{top:calc(50% + 17px);bottom:auto;left:12px;width:132px;text-align:center}
