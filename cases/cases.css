@@ -487,3 +487,9 @@ td.c-status,td.c-who{vertical-align:middle}
 .c-sev .sev{color:var(--c)}
 .sev .si{filter:none}
 tr.crit .sev{color:var(--c)}
+
+/* round: Critical is bold everywhere (table label, chip label, counter) */
+.c-sev .sev[style*="#ff4d6a"],.sev[style*="#ff4d6a"]{font-weight:800}
+#sevChips .chip.s-c .cl{font-weight:800}
+#sevChips .chip.s-c b{font-weight:800}
+.fchip b[style*="#ff4d6a"]{font-weight:800}
