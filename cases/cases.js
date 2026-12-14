@@ -6,9 +6,9 @@ const short = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'K' : S
 /* ---------- severity scale: one order, one color, one icon ---------- */
 const SEV = [ // id, label, color, icon path
   ['c', 'Critical', '#ff4d6a', 'M3 9l5-4 5 4M3 13l5-4 5 4'],
-  ['h', 'High', '#c98a5c', 'M3 11l5-4 5 4'],
-  ['m', 'Medium', '#a3926a', 'M4 8h8'],
-  ['l', 'Low', '#7d93ad', 'M3 6l5 4 5-4']
+  ['h', 'High', '#ff8a3d', 'M3 11l5-4 5 4'],
+  ['m', 'Medium', '#f5c242', 'M4 8h8'],
+  ['l', 'Low', '#5aa9ff', 'M3 6l5 4 5-4']
 ];
 const sevOf = id => SEV.find(s => s[0] === id);
 const sevIcon = id => { const [, , c, p] = sevOf(id); return `<svg class="si" viewBox="0 0 16 16" aria-hidden="true"><path d="${p}" stroke="${c}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
