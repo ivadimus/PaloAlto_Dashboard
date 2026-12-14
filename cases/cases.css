@@ -687,3 +687,10 @@ th.c-t button{justify-content:flex-end}
 .dtrack.beyond-l .dt-dot{margin:-6px 0 0 0 !important}
 #domChips .chip{padding-top:2px}
 #domChips .chip .dtrack{bottom:2px}
+
+/* Domain track: darker line, round thumb; an outlier's thumb is pink like its text. */
+#domChips .chip .dtrack{background:#26344d !important}
+#domChips .chip .dtrack::before,#domChips .chip .dtrack::after{background:rgba(255,255,255,.35)}
+#domChips .chip .dtrack .dt-dot{border-radius:50% !important;width:12px !important;height:12px !important}
+#domChips .chip .dtrack.beyond-r .dt-dot,#domChips .chip .dtrack.beyond-l .dt-dot{background:#ff9aab !important}
+#domChips .chip .dtrack:not(.beyond-r):not(.beyond-l) .dt-dot{background:#fff !important}
