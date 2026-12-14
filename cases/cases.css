@@ -448,3 +448,6 @@ tbody tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 #domChips .chip .cl{font-size:15px}
 #domChips .chip .tr2{font-size:13px}
 #domChips .chip .tr2 .odd{font-size:12.5px}
+/* round: gap between severity and domain equals the card gap; readable caption */
+.sum{gap:8px}
+.gh small{font-size:12px}
