@@ -7,7 +7,7 @@
 <meta name="description" content="A working prototype of a redesigned All Cases triage table for Cortex XDR / XSIAM, with a Before/After switch and a numbered explanation of every change.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cases.css?v=202612142206">
+<link rel="stylesheet" href="cases.css?v=202612142218">
 </head>
 <body>
 
@@ -63,6 +63,7 @@
           <button class="lnk mu" data-act="clearAll" id="clearAll">Clear all</button>
         </div>
 
+        <div class="rowsTop"><button class="btn ghost rows-menu" data-act="rowsMenu" aria-haspopup="menu">Rows: Default ▾</button></div>
         <div class="bar" id="bar" data-pin="6"></div>
 
         <div class="tbl" role="region" aria-label="Cases table" tabindex="0">
@@ -235,6 +236,6 @@
   </div>
 </aside>
 
-<script src="cases.js?v=202612142206"></script>
+<script src="cases.js?v=202612142218"></script>
 </body>
 </html>

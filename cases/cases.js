@@ -164,7 +164,7 @@ function renderBar() {
        <button class="btn ghost" data-act="menu" data-arg="more" aria-label="More actions">⋯</button>
        <button class="lnk" data-act="selnone">Clear</button>`
     : `<span><b>${fmt(total())}</b> ${total() === 1 ? 'case matches' : 'cases match'}${S.group ? ', shown by domain' : ''}</span><span class="dot">·</span><span>Sorted by <b>${({ score: 'Score', sev: 'Severity', name: 'Case', status: 'Status', who: 'Assignee', t: 'Last updated' })[S.sort[0]]}, ${S.sort[0] === 't' ? (S.sort[1] < 0 ? 'newest first' : 'oldest first') : S.sort[1] < 0 ? 'highest first' : 'lowest first'}</b>${S.group ? ' within each domain' : ''}</span>
-       <span class="sp"></span>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><span class="rcol"><button class="btn ghost rows-menu" data-act="rowsMenu" aria-haspopup="menu">Rows: ${S.density[0].toUpperCase()+S.density.slice(1)} ▾</button><button class="lnk refresh" data-act="refresh"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button></span>` : '<span class="rcol"><button class="btn ghost rows-menu" data-act="rowsMenu" aria-haspopup="menu">Rows: ${S.density[0].toUpperCase()+S.density.slice(1)} ▾</button><span class="mu">Up to date</span></span>'}`;
+       <span class="sp"></span>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><button class="lnk refresh" data-act="refresh"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>` : '<span class="mu">Up to date</span>'}`;
 }
 
 /* ---------- table ---------- */
@@ -247,7 +247,7 @@ function renderDrawer() {
 }
 const scoreTable = (w, s) => `<div class="wt">${w.map(([l, p]) => `<div><span>${l}</span><i style="width:${Math.max(0, p) / 40 * 100}%"></i><b>+${p}</b></div>`).join('')}<div class="tot"><span>Score</span><i></i><b>${s}</b></div></div>`;
 
-function render() { document.body.dataset.density = S.density; $('#viewLbl').textContent = VIEWS[S.view][0]; renderSummary(); renderFilters(); renderBar(); renderTable(); renderDrawer(); saveHash(); placePins(); }
+function render() { document.body.dataset.density = S.density; document.querySelector('.rows-menu').textContent = 'Rows: ' + S.density[0].toUpperCase() + S.density.slice(1) + ' ▾'; $('#viewLbl').textContent = VIEWS[S.view][0]; renderSummary(); renderFilters(); renderBar(); renderTable(); renderDrawer(); saveHash(); placePins(); }
 
 /* ---------- menus ---------- */
 const MENUS = {
