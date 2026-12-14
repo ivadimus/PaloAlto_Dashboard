@@ -626,3 +626,10 @@ th.c-t button{justify-content:flex-end}
 /* Colour only the exceptions: a value outside the normal range is pink and semibold; values inside the range stay plain white. */
 #sevChips .chip .tr2 span.odd,#domChips .chip .tr2 span.odd{color:#ff9aab;font-weight:600}
 #sevChips .chip .tr2 span.up:not(.odd),#domChips .chip .tr2 span.up:not(.odd),#sevChips .chip .tr2 span.dn:not(.odd),#domChips .chip .tr2 span.dn:not(.odd){color:#fff;font-weight:400}
+
+/* Delta lines: "VS usual" is always white and regular; an outlier reads "Unusual!" (pink, bold) then its value in pink. */
+.tr2 .vsu{font-style:normal;color:#fff;font-weight:400}
+.tr2 .flag{font-style:normal;color:#ff9aab;font-weight:700;margin-right:4px}
+.tr2 .flag,.tr2 .vsu{display:inline;font-size:inherit;line-height:inherit;margin:0}
+#sevChips .chip .tr2 span.flag,#domChips .chip .tr2 span.flag{color:#ff9aab;font-weight:700}
+#sevChips .chip .tr2 span.vsu,#domChips .chip .tr2 span.vsu{color:#fff;font-weight:400}
