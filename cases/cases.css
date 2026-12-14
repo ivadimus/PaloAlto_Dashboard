@@ -476,3 +476,5 @@ td.c-status,td.c-who{vertical-align:middle}
 .c-who{position:relative;padding-top:14px;padding-bottom:14px}
 .c-who .un{position:absolute;top:2px;left:0;right:0;margin:0;font-size:11px;line-height:14px}
 .c-who .btn{vertical-align:middle}
+.lnk.refresh{display:inline-flex;align-items:center;gap:5px}
+.lnk.refresh svg{width:14px;height:14px}
