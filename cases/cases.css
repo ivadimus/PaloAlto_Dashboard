@@ -240,3 +240,51 @@ tr.crit .sev{color:#ff9aab}
 .wt div{grid-template-columns:1fr 70px 64px}.wt b{white-space:nowrap}
 tbody tr.opn{background:rgba(76,157,255,.14)}
 .bar{flex-wrap:wrap;row-gap:4px}.gt,.upd{white-space:nowrap}
+
+/* ---- rounds 3-4 ---- */
+.sdb{font:600 11px Inter;letter-spacing:.3px;color:#ffe3a3;border:1px dashed rgba(245,194,66,.6);border-radius:10px;padding:2px 8px;margin-left:8px}
+.sd{font:600 10px Inter;color:#ffe3a3;border:1px dashed rgba(245,194,66,.6);border-radius:8px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.tr2 .odd{color:#fff;background:rgba(255,77,106,.22);border-radius:6px;padding:0 5px;font-weight:700}
+.scrim{position:fixed;inset:0;background:rgba(2,6,14,.6);z-index:85;display:grid;place-items:center}
+.dlg{width:560px;max-width:calc(100vw - 40px);background:#162133;border:1px solid var(--bd);border-radius:14px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.6);display:grid;gap:12px}
+.dlg h2{margin:0;font:700 19px "Inter Tight",Inter;color:#fff}.dlg p{margin:0;color:#c9d3de;font-size:13.5px}
+.cfl{display:grid;gap:2px;max-height:300px;overflow:auto;border:1px solid var(--bd2);border-radius:10px;padding:4px}
+.cfl label{display:grid;grid-template-columns:20px 1fr auto;gap:4px 10px;align-items:start;padding:8px;border-radius:8px;cursor:pointer;font-size:13px}
+.cfl label:hover{background:rgba(255,255,255,.04)}
+.cfl input{margin-top:2px;accent-color:var(--blue)}
+.cfl em{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:rgba(255,77,106,.3);border-radius:6px;padding:1px 6px}
+.cfl small{grid-column:2/-1;color:#ffd38a;font-size:12px}
+.cfb{display:flex;justify-content:flex-end;gap:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.toast.err{background:#ffe1e6;color:#5c0716}
+.pvs{display:grid;gap:8px}
+.pvs>div{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:start}
+.pvs>div>span{color:var(--mu);font-size:12.5px;padding-top:5px}
+.pvs>div{grid-auto-flow:row}
+.pv{display:inline-flex;gap:6px;align-items:center;justify-self:start;padding:4px 10px;border:1px solid var(--bd);border-radius:8px;color:#bcd9ff;font-weight:600;font-size:13px;margin:0 6px 6px 0}
+.pv span{color:var(--mu)}.pv:hover{border-color:var(--blue)}
+.pvs>div{display:flex;flex-wrap:wrap;align-items:center}.pvs>div>span{width:96px;padding:0}
+.evs{display:grid;gap:4px}
+.evs button{display:grid;grid-template-columns:48px 1fr;gap:0 10px;text-align:left;padding:8px;border-radius:8px;border:1px solid var(--bd2)}
+.evs button:hover{border-color:var(--blue)}
+.evs time{color:var(--mu);font-variant-numeric:tabular-nums;grid-row:span 2}.evs b{color:#fff;font-weight:600}.evs small{color:#aebbc8}
+.owner.good{border-color:rgba(76,195,138,.5);background:linear-gradient(90deg,rgba(76,195,138,.14),rgba(76,195,138,.03))}
+.owner .oi.ok{background:rgba(76,195,138,.2);color:#7de0ad;font-weight:800}.owner.good small{color:#a9e8c8}
+.ok-row td{padding:16px 14px;cursor:default}.okc{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(76,195,138,.2);color:#7de0ad;font-weight:800;margin-right:8px}
+.sk td{cursor:default}.sk i{display:block;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.13),rgba(255,255,255,.06));background-size:200% 100%;animation:sk 1.1s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.menu button.opt small{display:block;color:var(--mu);font-size:11.5px}
+/* right-aligned numbers */
+td.c-score,th.c-score button:first-child{text-align:right;justify-content:flex-end}
+.sc{margin:0;font-variant-numeric:tabular-nums}
+td.c-t,th.c-t button{text-align:right;justify-content:flex-end}
+th.c-t{text-align:right}
+/* sticky group headers under the sticky table header */
+.grp-row td{position:sticky;top:41px;z-index:1}
+/* density */
+body[data-density=compact] td{padding-top:5px;padding-bottom:5px}
+body[data-density=compact] .nm{-webkit-line-clamp:1}
+body[data-density=compact] .c-name small{display:none}
+body[data-density=compact] .c-who .un{display:inline;margin:0 6px 0 0}
+body[data-density=comfortable] td{padding-top:16px;padding-bottom:16px}
+body[data-density=compact] .c-who{white-space:nowrap;width:220px}

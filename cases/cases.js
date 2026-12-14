@@ -22,14 +22,15 @@ const COUNT = { // domain -> severity -> count
   Initiative: { c: 0, h: 0, m: 1, l: 0, n: 0 }
 };
 const DOMS = ['Security', 'Posture', 'Initiative'];
-const TREND = { // last 7 days, and change in the last 24 h (illustrative)
-  c: [[11.5, 11.6, 11.7, 11.8, 11.8, 11.9, 12.2], 340], h: [[6.6, 6.5, 6.5, 6.4, 6.4, 6.4, 6.5], 60],
-  m: [[13.9, 13.8, 13.8, 13.7, 13.7, 13.6, 13.6], -80], l: [[9, 8, 8, 7, 7, 7, 7], 0],
-  Security: [[52, 55, 58, 60, 63, 62, 71], 9], Posture: [[31.6, 31.7, 31.8, 31.9, 32.0, 32.0, 32.3], 410], Initiative: [[1, 1, 1, 1, 1, 1, 1], 0]
+const TREND = { // sample data: last 7 days, and [now − usual for this hour (30-day median), usual]
+  c: [[11.5, 11.6, 11.7, 11.8, 11.8, 11.9, 12.2], [190, 12010]], h: [[6.6, 6.5, 6.5, 6.4, 6.4, 6.4, 6.5], [40, 6410]],
+  m: [[13.9, 13.8, 13.8, 13.7, 13.7, 13.6, 13.6], [-60, 13690]], l: [[9, 8, 8, 7, 7, 7, 7], [0, 7]],
+  Security: [[52, 55, 58, 60, 63, 62, 71], [12, 59]], Posture: [[31.6, 31.7, 31.8, 31.9, 32.0, 32.0, 32.3], [300, 32030]], Initiative: [[1, 1, 1, 1, 1, 1, 1], [0, 1]]
 };
 const spark = v => { const lo = Math.min(...v), hi = Math.max(...v), r = hi - lo || 1;
   return `<svg class="spk" viewBox="0 0 48 14" aria-hidden="true"><polyline points="${v.map((x, i) => `${i * 8},${12 - (x - lo) / r * 10}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`; };
-const delta = d => d === 0 ? '<span class="dl0">±0</span>' : `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span>`;
+const delta = ([d, u]) => { const odd = Math.abs(d) / u > 0.1;  // >10% off the usual level = unusual
+  return d === 0 ? '<span class="dl0">usual</span>' : `<span class="${d > 0 ? 'up' : 'dn'}${odd ? ' odd' : ''}" title="Usual for this hour: ${fmt(u)} (30-day median)">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} ${odd ? 'unusual' : 'vs usual'}</span>`; };
 
 /* ---------- sample rows (illustrative) ---------- */
 const P = ['Maya Ronen', 'Dan Levi', 'Noa Katz', 'Eli Bar'];
@@ -64,19 +65,19 @@ const ROWS = [
 /* score = points from scoring rules, capped at 100 (breakdown illustrative) */
 function why(r) {
   if (r.score == null) return [];
-  const sec = r.dom === 'Security', top = r.sev === 'c' ? 40 : r.sev === 'h' ? 30 : r.sev === 'm' ? 20 : 10;
-  const a = sec ? [[`${sevOf(r.sev)[1]} issue in case`, top], [/PROD|DB|FIN|DC-/.test(r.name) ? 'Crown-jewel asset involved' : 'User endpoint involved', /PROD|DB|FIN|DC-/.test(r.name) ? 25 : 12], [r.n > 5 ? `Multi-stage attack (${r.n} issues)` : 'Single-stage activity', r.n > 5 ? 20 : 8]]
-    : [[`${sevOf(r.sev)[1]} CVE / misconfiguration`, top], [/exploit|in the wild/i.test(r.name) ? 'Exploited in the wild' : 'No known exploit', /exploit|in the wild/i.test(r.name) ? 25 : 5], [`Exposure: ${fmt(r.n)} ${r.n === 1 ? 'asset' : 'assets'}`, Math.min(25, Math.round(Math.log10(r.n + 1) * 7))]];
-  const s = a.reduce((x, [, p]) => x + p, 0); a.push(['Other rules', r.score - s]);
-  return a.filter(([, p]) => p > 0 || p < 0);
+  const crown = /PROD|DB|FIN|DC-/.test(r.name), sec = r.dom === 'Security';
+  const a = sec ? [[crown ? 'Rule “Crown-jewel hosts”' : 'Rule “Employee endpoints”', crown ? 40 : 15], [r.n > 5 ? 'Rule “Multi-stage attack”' : 'Rule “Single technique”', r.n > 5 ? 25 : 10], [`Rule “${sevOf(r.sev)[1]} issues”`, r.sev === 'c' ? 20 : r.sev === 'h' ? 15 : 8]]
+    : [[`Rule “${sevOf(r.sev)[1]} CVE”`, r.sev === 'c' ? 35 : r.sev === 'h' ? 25 : 12], [/exploit|in the wild/i.test(r.name) ? 'Rule “Exploited in the wild”' : 'Rule “Internet-facing assets”', /exploit|in the wild/i.test(r.name) ? 30 : 10], [`Rule “Exposure > ${r.n >= 1000 ? '1,000' : r.n >= 100 ? '100' : '10'} assets”`, Math.min(20, Math.round(Math.log10(r.n + 1) * 6))]];
+  const s = a.reduce((x, [, p]) => x + p, 0); a.push(['Other matching rules', r.score - s]);
+  return a.filter(([, p]) => p > 0);
 }
 const NOW = 10 * 60 + 45; // prototype clock: Nov 10, 10:45
 const ago = t => { const [h, m] = t.split(':').map(Number), d = NOW - (h * 60 + m); return d < 60 ? `${d} min ago` : `${Math.floor(d / 60)} h ${d % 60 ? (d % 60) + ' min ' : ''}ago`; };
 
 /* ---------- state ---------- */
-const S = { sev: [], dom: [], sort: ['score', -1], sel: new Set(), last7: true, notResolved: true, unassignedCrit: false, updates: 12, group: true, morePosture: false, open: null };
+const S = { view: 'soc', density: 'default', loading: false, confirm: new Set(), sev: [], dom: [], sort: ['score', -1], sel: new Set(), last7: true, notResolved: true, unassignedCrit: false, updates: 12, group: true, morePosture: false, open: null };
 /* filters live in the URL, so opening a case and coming back keeps them */
-const KEEP = ['sev', 'dom', 'sort', 'last7', 'notResolved', 'unassignedCrit', 'group'];
+const KEEP = ['view', 'density', 'sev', 'dom', 'sort', 'last7', 'notResolved', 'unassignedCrit', 'group'];
 try { Object.assign(S, JSON.parse(decodeURIComponent(location.hash.slice(1)) || '{}')); } catch (e) {}
 const saveHash = () => history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(Object.fromEntries(KEEP.map(k => [k, S[k]])))));
 
@@ -101,12 +102,14 @@ function visible() {
 function renderSummary() {
   const all = !S.dom.length || S.dom.length === 3;
   $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id), [v, d] = TREND[id];
-    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? spark(v) + delta(id === 'c' ? d : d) : ''}</span></button>`; }).join('');
+    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? spark(v) + delta(d) : ''}</span></button>`; }).join('');
   $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity` : '';
   $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = TREND[d];
     return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${S.sev.length ? '' : spark(v) + delta(dd)}</span></button>`; }).join('');
   const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'), uaSec = ua.filter(x => x.dom === 'Security').length;
-  $('#owner').hidden = S.unassignedCrit || !ua.length;
+  $('#owner').hidden = S.unassignedCrit;
+  $('#owner').classList.toggle('good', !ua.length);
+  if (!ua.length) { $('#owner').innerHTML = `<span class="oi ok">✓</span><div><b>Every critical case has an owner</b><small>New unowned critical cases will appear here.</small></div>`; return; }
   $('#owner').innerHTML = `<span class="oi">${sevIcon('c')}</span><div><b>${ua.length} critical cases have no owner</b><small>${uaSec ? `${uaSec} of them ${uaSec === 1 ? 'is an active attack' : 'are active attacks'} (Security)` : 'All are vulnerabilities (Posture)'}</small></div>
     <button class="btn pri" data-act="unassignedCrit">Show them</button><button class="btn" data-act="assignAllCrit">Assign all to me</button>`;
 }
@@ -133,11 +136,11 @@ function renderBar() {
        <button class="btn" data-act="menu" data-arg="status">Change status ▾</button>
        <button class="btn" data-act="menu" data-arg="assign">Assign ▾</button>
        <button class="btn" data-act="menu" data-arg="sevset">Severity ▾</button>
-       <button class="btn" data-act="bulk" data-arg="agent">Dispatch agent</button>
+       <button class="btn" data-act="bulk" data-arg="agent">Dispatch agent</button><button class="btn" data-act="merge" ${n < 2 ? 'disabled title="Select 2 or more cases to merge"' : ''}>Merge</button>
        <button class="btn ghost" data-act="menu" data-arg="more" aria-label="More actions">⋯</button>
        <button class="lnk" data-act="selnone">Clear</button>`
-    : `<span>Showing <b>${visible().length}</b> of <b>${fmt(total())}</b> cases</span><span class="dot">·</span><span>Sorted by <b>${({ score: 'Score', sev: 'Severity', name: 'Case', status: 'Status', who: 'Assignee', t: 'Last updated' })[S.sort[0]]}, ${S.sort[0] === 't' ? (S.sort[1] < 0 ? 'newest first' : 'oldest first') : S.sort[1] < 0 ? 'highest first' : 'lowest first'}</b>${S.group ? ' within each domain' : ''}</span>
-       <span class="sp"></span><label class="gt"><input type="checkbox" data-act="group" ${S.group ? 'checked' : ''}> Group by domain</label>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><button class="lnk" data-act="refresh">Refresh</button>` : '<span class="mu">Up to date</span>'}`;
+    : `<span><b>${fmt(total())}</b> cases match${S.group ? ', shown by domain' : ''}</span><span class="dot">·</span><span>Sorted by <b>${({ score: 'Score', sev: 'Severity', name: 'Case', status: 'Status', who: 'Assignee', t: 'Last updated' })[S.sort[0]]}, ${S.sort[0] === 't' ? (S.sort[1] < 0 ? 'newest first' : 'oldest first') : S.sort[1] < 0 ? 'highest first' : 'lowest first'}</b>${S.group ? ' within each domain' : ''}</span>
+       <span class="sp"></span>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><button class="lnk" data-act="refresh">Refresh</button>` : '<span class="mu">Up to date</span>'}`;
 }
 
 /* ---------- table ---------- */
@@ -161,13 +164,15 @@ function renderTable() {
     + COLS.map(([k, l, pin]) => { const on = S.sort[0] === k;
       return `<th class="c-${k}${on ? ' sorted' : ''}" ${pin ? `data-pin="${pin}"` : ''} aria-sort="${on ? (S.sort[1] < 0 ? 'descending' : 'ascending') : 'none'}"><button data-act="sort" data-arg="${k}">${l}<span class="ar">${on ? (S.sort[1] < 0 ? '↓' : '↑') : '↕'}</span></button>${k === 'score' ? '<button class="qh" data-act="scoreHelp" aria-label="How is Score calculated?">?</button>' : ''}</th>`; }).join('') + '<th class="c-act"><span class="vh">Actions</span></th>';
   let html = '', first = true;
+  if (S.loading) { $('#tbody').innerHTML = Array.from({ length: 8 }, () => `<tr class="sk" aria-hidden="true"><td class="cb"><i style="width:16px"></i></td><td><i style="width:28px"></i></td><td><i style="width:64px"></i></td><td><i style="width:80%"></i><i style="width:40%;margin-top:6px"></i></td><td><i style="width:56px"></i></td><td><i style="width:90px"></i></td><td><i style="width:60px"></i></td><td><i style="width:48px"></i></td></tr>`).join(''); $('#foot').innerHTML = '<span role="status">Loading cases…</span>'; return; }
   if (!rows.length) html = `<tr><td colspan="8" class="empty">No cases match these filters. <button class="lnk" data-act="clearAll">Clear all filters</button></td></tr>`;
   else if (!S.group) html = rows.map(r => { const h = rowHTML(r, first); first = false; return h; }).join('');
   else DOMS.forEach(d => {
-    let g = rows.filter(r => r.dom === d); if (!g.length) return;
+    let g = rows.filter(r => r.dom === d);
+    if (!g.length) { if (d === 'Security' && (!S.dom.length || S.dom.includes('Security'))) html += `<tr class="grp-row g-${d}"><td colspan="8"><b>${d}</b><span>${DOMLINE[d]}</span></td></tr><tr class="ok-row"><td colspan="8"><span class="okc">✓</span><b>No active attacks match these filters.</b> <span class="mu">Nothing to investigate here right now.</span></td></tr>`; return; }
     const limit = d === 'Posture' && !S.morePosture && g.length > 5, shown = limit ? g.slice(0, 5) : g;
     const tot = (S.sev.length ? S.sev : ['c', 'h', 'm', 'l', 'n']).reduce((a, s) => a + COUNT[d][s], 0);
-    html += `<tr class="grp-row g-${d}"><td colspan="8" ${d === 'Security' ? 'data-pin="9"' : ''}><b>${d}</b><span>${DOMLINE[d]}</span><em>${fmt(tot)} ${tot === 1 ? 'case' : 'cases'}</em></td></tr>`
+    html += `<tr class="grp-row g-${d}"><td colspan="8" ${d === 'Security' ? 'data-pin="9"' : ''}><b>${d}</b><span>${DOMLINE[d]}</span><em>${shown.length < tot ? `showing ${shown.length} of ${fmt(tot)}` : `${fmt(tot)} ${tot === 1 ? 'case' : 'cases'}`}</em></td></tr>`
       + shown.map(r => { const h = rowHTML(r, first); first = false; return h; }).join('')
       + (limit ? `<tr class="more-row"><td colspan="8"><button class="lnk" data-act="morePosture">Show ${g.length - 5} more Posture cases in this sample</button> <span class="mu">· or open the Posture view to work through all ${short(tot)}</span></td></tr>` : '');
   });
@@ -176,6 +181,22 @@ function renderTable() {
 }
 
 /* ---------- case drawer: open without losing the list ---------- */
+const USERS = { 4211: ['a.mizrahi'], 4209: ['svc-backup'], 4202: ['r.shapiro'], 4205: ['m.golan', 't.weiss', 'k.amar'], 4199: ['hr.intern2'], 4190: ['j.cohen'], 4183: ['admin.tmp'], 4171: ['dev.build'] };
+const EVENTS = {
+  4211: [['07:06', 'Phishing link clicked', 'a.mizrahi'], ['07:19', 'LSASS memory dump', 'FIN-LAPTOP-07'], ['07:41', 'Lateral movement via SMB', 'FIN-DB-PROD-01']],
+  4209: [['10:21', 'Shadow copies deleted', 'FIN-FS-02'], ['10:24', '1,870 files renamed to .lck', 'FIN-FS-02'], ['10:30', 'Ransom note dropped', 'FIN-FS-02']]
+};
+const hostsOf = r => [...new Set((r.name.match(/\b[A-Z]{2,}(?:-[A-Z0-9]+)+\b/g) || []).filter(x => !x.startsWith('CVE')).concat(r.id === 4211 ? ['FIN-LAPTOP-07'] : []))];
+const pv = (kind, v) => `<button class="pv" data-act="toast" data-arg="Opens ${kind} view: ${v} (prototype). Back returns to this case.">${v}<span>›</span></button>`;
+function pivots(r) {
+  const h = hostsOf(r), u = USERS[r.id] || [], ev = EVENTS[r.id] || [], cve = (r.name.match(/CVE-\d{4}-\d+/) || [])[0];
+  return `<h3>Go to</h3><div class="pvs">
+    ${h.length ? `<div><span>Hosts</span>${h.map(x => pv('host', x)).join('')}</div>` : ''}
+    ${u.length ? `<div><span>Users</span>${u.map(x => pv('user', x)).join('')}</div>` : ''}
+    ${cve ? `<div><span>Vulnerability</span>${pv('CVE', cve)}${pv('affected assets', fmt(r.n) + ' assets')}</div>` : ''}
+    ${r.dom === 'Security' ? `<div><span>Issues</span>${pv('issues', r.n + ' issues')}${pv('causality', 'Causality chain')}</div>` : ''}</div>
+    ${ev.length ? `<h3>Key events</h3><div class="evs">${ev.map(([t, w, o]) => `<button data-act="toast" data-arg="Opens event at ${t} (prototype)"><time>${t}</time><b>${w}</b><small>${o}</small></button>`).join('')}</div>` : ''}`;
+}
 function renderDrawer() {
   const d = $('#case'), r = ROWS.find(x => x.id === S.open);
   d.classList.toggle('open', !!r); if (!r) return;
@@ -184,12 +205,13 @@ function renderDrawer() {
     <div class="cb2"><div class="cid">#${r.id} · ${r.dom}</div><h2>${r.name}</h2>
     <div class="cmeta">${sevTag(r.sev)}<span class="st st-${r.status.split(' ')[0].toLowerCase()}">${r.status}</span><span>${r.who ? 'Owner: <b>' + r.who + '</b>' : '<span class="un hot">Unassigned</span>'}</span></div>
     <div class="cacts">${r.who ? '' : `<button class="btn pri" data-act="me" data-arg="${r.id}">Assign to me</button>`}<button class="btn" data-act="toast" data-arg="Status changed (prototype)">Change status</button><button class="btn" data-act="toast" data-arg="Investigation agent dispatched (prototype)">Dispatch agent</button></div>
-    ${r.score == null ? '' : `<h3>Why score ${r.score}</h3>${scoreTable(w, r.score)}`}
+    ${pivots(r)}
+    ${r.score == null ? '' : `<h3>Why score ${r.score} <span class="sd">sample data</span></h3>${scoreTable(w, r.score)}`}
     <p class="mu small">Full investigation view (issues, timeline, causality) opens here in the product.</p></div>`;
 }
-const scoreTable = (w, s) => `<div class="wt">${w.map(([l, p]) => `<div><span>${l}</span><i style="width:${Math.max(0, p) / 40 * 100}%"></i><b>+${p}</b></div>`).join('')}<div class="tot"><span>Score</span><i></i><b>${s} / 100</b></div></div>`;
+const scoreTable = (w, s) => `<div class="wt">${w.map(([l, p]) => `<div><span>${l}</span><i style="width:${Math.max(0, p) / 40 * 100}%"></i><b>+${p}</b></div>`).join('')}<div class="tot"><span>Score</span><i></i><b>${s}</b></div></div>`;
 
-function render() { renderSummary(); renderFilters(); renderBar(); renderTable(); renderDrawer(); saveHash(); placePins(); }
+function render() { document.body.dataset.density = S.density; $('#viewLbl').textContent = VIEWS[S.view][0]; renderSummary(); renderFilters(); renderBar(); renderTable(); renderDrawer(); saveHash(); placePins(); }
 
 /* ---------- menus ---------- */
 const MENUS = {
@@ -214,17 +236,33 @@ function rowMenu(anchor, id) {
   openMenu(anchor, [['Change status…', 'toast', 'Status menu (prototype)'], ['Copy case URL', 'toast', 'Case URL copied'], ['-'], [`Show only ${s}`, 'only', r.sev], [`Hide ${s}`, 'hide', r.sev], ['More actions…', 'toast', 'Change severity, star, score, dispatch agent… (prototype)', 'mu']], id);
 }
 
+/* ---------- confirm dialog for bulk assign ---------- */
+function confirmBox(list) {
+  const n = S.confirm.size, el = $('#confirm');
+  el.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="cfT"><h2 id="cfT">Assign ${n} critical ${n === 1 ? 'case' : 'cases'} to you?</h2>
+    <p>You become the owner and teammates see your name. Uncheck any case someone is already working on.</p>
+    <div class="cfl">${list.map(r => `<label><input type="checkbox" data-act="cfToggle" data-arg="${r.id}" ${S.confirm.has(r.id) ? 'checked' : ''}><span><b>#${r.id}</b> ${r.name}</span>${r.dom === 'Security' ? '<em>active attack</em>' : ''}${r.id === 4209 ? '<small>Viewed by Noa Katz 3 min ago</small>' : ''}</label>`).join('')}</div>
+    <div class="cfb"><button class="btn" data-act="cfCancel">Cancel</button><button class="btn pri" data-act="cfOk" ${n ? '' : 'disabled'}>Assign ${n} to me</button></div>
+    <small class="mu">You can undo right after.</small></div>`;
+  el.hidden = false; el.querySelector('.cfb .pri').focus();
+}
+
 /* ---------- toast ---------- */
 let tt;
-function toast(t, undo) {
-  const el = $('#toast'); el.innerHTML = t + (undo ? ' <button class="lnk" data-act="undo">Undo</button>' : '');
+function toast(t, undo, kind) {
+  const el = $('#toast'); el.classList.toggle('err', kind === 'err'); el.innerHTML = t + (undo ? ' <button class="lnk" data-act="undo">Undo</button>' : '');
   el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 4000);
 }
 let undoSnap = null;
 const snap = () => { undoSnap = ROWS.map(r => ({ ...r })); };
 
 /* ---------- actions ---------- */
+const VIEWS = { soc: ['SOC shift', 'Security first, grouped by domain', { group: true, dom: [] }], vuln: ['Vulnerability team', 'Posture only, flat by score', { group: false, dom: ['Posture'] }], all: ['All, by score', 'One flat list', { group: false, dom: [] }] };
+const LOADS = ['sev', 'dom', 'rmf', 'clearAll', 'unassignedCrit', 'setView', 'refresh', 'only', 'hide'];
 const A = {
+  display: (a, el) => { openMenu(el, [...Object.entries(VIEWS).map(([k, [l, d]]) => [`${S.view === k ? '✓ ' : ''}${l}<small>${d}</small>`, 'setView', k, 'opt']), ['-'], ...['compact', 'default', 'comfortable'].map(k => [`${S.density === k ? '✓ ' : ''}${k[0].toUpperCase() + k.slice(1)} rows`, 'density', k, 'opt'])]); return 'keep'; },
+  setView: a => { S.view = a; Object.assign(S, structuredClone(VIEWS[a][2])); },
+  density: a => { S.density = a; },
   toast: a => toast(a),
   sev: a => { S.sev = S.sev.includes(a) ? S.sev.filter(x => x !== a) : [...S.sev, a].sort((x, y) => 'chml'.indexOf(x) - 'chml'.indexOf(y)); S.sel.clear(); },
   dom: a => { S.dom = S.dom.includes(a) ? S.dom.filter(x => x !== a) : [...S.dom, a]; S.sel.clear(); },
@@ -236,14 +274,19 @@ const A = {
   selall: () => { const v = visible(), all = v.every(r => S.sel.has(r.id)); v.forEach(r => all ? S.sel.delete(r.id) : S.sel.add(r.id)); },
   selnone: () => S.sel.clear(),
   refresh: () => { S.updates = 0; toast('Table refreshed'); },
-  me: a => { snap(); ROWS.find(x => x.id === +a).who = 'You'; S.sel.delete(+a); toast(`Case #${a} assigned to you`, true); },
+  me: a => { const r = ROWS.find(x => x.id === +a);
+    if (r.id === 4202 && !r.raced) { r.raced = true; r.who = 'Noa Katz'; S.sel.delete(r.id); toast(`Not assigned: case #${r.id} was taken by Noa Katz 1 min ago. The row is updated.`, false, 'err'); return; }
+    snap(); r.who = 'You'; S.sel.delete(+a); toast(`Case #${a} assigned to you`, true); },
   open: a => { S.open = +a; },
   closeCase: () => { S.open = null; },
   group: () => { S.group = !S.group; },
   morePosture: () => { S.morePosture = true; },
-  assignAllCrit: () => { snap(); const ids = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'); ids.forEach(r => r.who = 'You'); toast(`${ids.length} critical cases assigned to you`, true); },
-  why: (a, el) => { const r = ROWS.find(x => x.id === +a); const m = $('#ctx'); m.innerHTML = `<div class="pop"><b>Why ${r.score}</b>${scoreTable(why(r), r.score)}<small>Points come from scoring rules. Breakdown is illustrative.</small></div>`; m.hidden = false; const b = el.getBoundingClientRect(); m.style.left = b.left + 'px'; m.style.top = (b.bottom + 6 + m.offsetHeight > innerHeight ? b.top - m.offsetHeight - 6 : b.bottom + 6) + 'px'; return 'keep'; },
-  scoreHelp: (a, el) => { const m = $('#ctx'); m.innerHTML = `<div class="pop"><b>How Score works</b><p>0–100. Each matching scoring rule adds points: severity of the worst issue, how critical the asset is, signs of an active or multi-stage attack, exploit in the wild, number of exposed assets.</p><p>Click any score to see its points.</p><small>Range and rules shown here are assumptions for the prototype.</small></div>`; m.hidden = false; const b = el.getBoundingClientRect(); m.style.left = b.left + 'px'; m.style.top = b.bottom + 6 + 'px'; return 'keep'; },
+  assignAllCrit: () => { const list = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'); S.confirm = new Set(list.map(r => r.id)); confirmBox(list); return 'keep'; },
+  cfToggle: a => { const id = +a; S.confirm.has(id) ? S.confirm.delete(id) : S.confirm.add(id); confirmBox(ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved')); return 'keep'; },
+  cfCancel: () => { $('#confirm').hidden = true; },
+  cfOk: () => { snap(); const n = S.confirm.size; ROWS.filter(r => S.confirm.has(r.id)).forEach(r => r.who = 'You'); $('#confirm').hidden = true; toast(`${n} critical ${n === 1 ? 'case' : 'cases'} assigned to you`, true); },
+  why: (a, el) => { const r = ROWS.find(x => x.id === +a); const m = $('#ctx'); m.innerHTML = `<div class="pop"><b>Why ${r.score} <span class="sd">sample data</span></b>${scoreTable(why(r), r.score)}<small>Points come from scoring rules. Breakdown is illustrative.</small></div>`; m.hidden = false; const b = el.getBoundingClientRect(); m.style.left = b.left + 'px'; m.style.top = (b.bottom + 6 + m.offsetHeight > innerHeight ? b.top - m.offsetHeight - 6 : b.bottom + 6) + 'px'; return 'keep'; },
+  scoreHelp: (a, el) => { const m = $('#ctx'); m.innerHTML = `<div class="pop"><b>How Score works</b><p>Score = sum of your organisation’s scoring rules that match the issues in the case: hosts, asset groups, users, AD groups. Analysts can also set it manually.</p><p>Click any score to see which rules added points.</p><small>Per Cortex XDR docs (Case scoring). Rule names and points in this prototype are sample data.</small></div>`; m.hidden = false; const b = el.getBoundingClientRect(); m.style.left = b.left + 'px'; m.style.top = b.bottom + 6 + 'px'; return 'keep'; },
   only: a => { S.sev = [a]; },
   hide: a => { S.sev = (S.sev.length ? S.sev : ['c', 'h', 'm', 'l']).filter(x => x !== a); },
   ctx: (a, el) => { rowMenu(el, +a); return 'keep'; },
@@ -259,11 +302,11 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]');
   if (!t) { if (!e.target.closest('#ctx')) closeMenu(); const tr = e.target.closest('#tbody tr[data-id]'); if (tr) { A.open(tr.dataset.id); render(); } return; }
   const r = A[t.dataset.act]?.(t.dataset.arg, t);
-  if (r !== 'keep') { closeMenu(); render(); }
+  if (r !== 'keep') { closeMenu(); if (LOADS.includes(t.dataset.act)) { S.loading = true; render(); setTimeout(() => { S.loading = false; render(); }, 450); } else render(); }
 });
 document.addEventListener('contextmenu', e => { const tr = e.target.closest('#tbody tr[data-id]'); if (!tr) return; e.preventDefault(); const r = { getBoundingClientRect: () => ({ left: e.clientX, top: e.clientY, bottom: e.clientY }) }; rowMenu(r, +tr.dataset.id); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('#ctx').hidden) closeMenu(); else if (S.open) { S.open = null; render(); } else if (S.sel.size) { S.sel.clear(); render(); } else panel(false); }
+  if (e.key === 'Escape') { if (!$('#confirm').hidden) $('#confirm').hidden = true; else if (!$('#ctx').hidden) closeMenu(); else if (S.open) { S.open = null; render(); } else if (S.sel.size) { S.sel.clear(); render(); } else panel(false); }
   const tr = e.target.closest?.('#tbody tr[data-id]');
   if (tr && e.target === tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (e.key === ' ') { A.sel(tr.dataset.id); render(); $(`#tbody tr[data-id="${tr.dataset.id}"]`).focus(); } else { A.open(tr.dataset.id); render(); } }
 });

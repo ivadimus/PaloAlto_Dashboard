@@ -7,7 +7,7 @@
 <meta name="description" content="A working prototype of a redesigned All Cases triage table for Cortex XDR / XSIAM, with a Before/After switch and a numbered explanation of every change.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cases.css?v=202612141525">
+<link rel="stylesheet" href="cases.css?v=202612141537">
 </head>
 <body>
 
@@ -40,17 +40,17 @@
       <div class="main">
         <div class="crumb">Cases &amp; Issues <span>›</span> Cases</div>
         <div class="titlerow">
-          <h1>All Cases <button class="vw" data-act="toast" data-arg="Saved views: All Cases, My cases, Security only, Unassigned critical (prototype)" aria-label="Saved views">▾</button></h1>
-          <div class="tr"><button class="btn ghost" data-act="toast" data-arg="Split view (prototype)">Display: Table ▾</button><button class="btn ghost" data-act="toast" data-arg="Export CSV (prototype)">Export</button></div>
+          <h1>All Cases <span class="sdb" title="Scores, trends, names and people in this prototype are illustrative, not Palo Alto Networks product logic">Sample data</span><button class="vw" data-act="toast" data-arg="Saved views: All Cases, My cases, Security only, Unassigned critical (prototype)" aria-label="Saved views">▾</button></h1>
+          <div class="tr"><button class="btn ghost" data-act="display" aria-haspopup="menu">View: <b id="viewLbl">SOC shift</b> ▾</button><button class="btn ghost" data-act="toast" data-arg="Export CSV (prototype)">Export</button></div>
         </div>
 
         <section class="sum" aria-label="Case summary. Click a counter to filter the table">
           <div class="grp">
-            <div class="gh">Severity <small>open cases · 7-day trend · change in 24 h · click to filter</small><small id="noSev"></small></div>
+            <div class="gh">Severity <small>open cases · 7-day trend · vs usual for this hour · click to filter</small><small id="noSev"></small></div>
             <div class="chips" id="sevChips" data-pin="2"></div>
           </div>
           <div class="grp dom" data-pin="1">
-            <div class="gh">Domain <small>7 days · 24 h</small></div>
+            <div class="gh">Domain <small>7 days · vs usual</small></div>
             <div class="chips" id="domChips"></div>
           </div>
         </section>
@@ -79,10 +79,11 @@
 </main>
 
 <div class="menu" id="ctx" role="menu" hidden></div>
+<div class="scrim" id="confirm" hidden></div>
 <aside class="case" id="case" aria-label="Case"></aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<button class="xtab" id="xtab" aria-controls="xpanel" aria-expanded="false"><span class="d">10</span>Explanation</button>
+<button class="xtab" id="xtab" aria-controls="xpanel" aria-expanded="false"><span class="d">11</span>Explanation</button>
 <aside class="xpanel" id="xpanel" aria-label="Explanation of the redesign">
   <div class="dh"><h2>What changed and why</h2><button class="x" id="xClose" aria-label="Close explanation">×</button></div>
   <div class="db">
@@ -91,8 +92,8 @@
 
     <div class="xi" id="x1"><div class="hd"><span class="n">1</span><b>Two donuts → counters with a baseline</b></div><dl>
       <dt>Before</dt><dd>Two donut charts, both showing the same 32,404, took the top third of the screen. The Domain donut was 99.8% Posture. The severity legend did not even add up to the total (at most ~32,355).</dd>
-      <dt>After</dt><dd>One row of counters. Each has a tiny 7-day sparkline (no axes) and the change in the last 24 h, e.g. Critical 12.2K +340. A click filters the table.</dd>
-      <dt>Why</dt><dd>A number without comparison is empty: 12.2K alone can’t say “normal” or “growing”. Decorative underline bars were removed: they encoded only color (data-ink without data).</dd></dl></div>
+      <dt>After</dt><dd>One row of counters. Each has a tiny 7-day sparkline (no axes) and its deviation from the usual level for this hour (30-day median). More than 10% off is flagged “unusual”: today that is Security, +12 above a usual 59.</dd>
+      <dt>Why</dt><dd>A number without comparison is empty, and “vs yesterday” ignores the daily rhythm of a SOC. The deviation is the signal; 12.2K Critical is just normal background. Decorative underline bars were removed (data-ink without data).</dd></dl></div>
 
     <div class="xi" id="x2"><div class="hd"><span class="n">2</span><b>Severity in its natural order</b></div><dl>
       <dt>Before</dt><dd>Legend read Critical, Medium, High, Low.</dd>
@@ -110,10 +111,10 @@
       <dt>Why</dt><dd>The unique part is what the analyst compares. Seven identical timestamps (a bulk import) carried no information; “how long ago” does.</dd></dl></div>
 
     <div class="xi" id="x5"><div class="hd"><span class="n">5</span><b>Score you can trust</b></div><dl>
-      <dt>Before</dt><dd>Sorted by Last updated. Score was a bare number in a gray box, with no explanation.</dd>
-      <dt>After</dt><dd>Sorted by Score, highest first, with a visible ↓. “?” explains how Score works; clicking any score shows its points (e.g. Critical issue +40, crown-jewel asset +25, multi-stage attack +20). The mini bar from round 1 is gone.</dd>
-      <dt>Why</dt><dd>The sort order is only as trusted as the number behind it. The bar added ink but no information (94 and 72 looked alike).</dd>
-      <dt>Assumption</dt><dd>Range 0–100 and the rule breakdown are illustrative; Cortex computes Score from scoring rules.</dd></dl></div>
+      <dt>Before</dt><dd>Sorted by Last updated. Score was a bare number in a gray box.</dd>
+      <dt>After</dt><dd>Sorted by Score with a visible ↓, numbers right-aligned in tabular figures. “?” explains Score; clicking a score lists the rules that added points. The round-1 mini bar is gone.</dd>
+      <dt>Why</dt><dd>The sort is only as trusted as the number behind it.</dd>
+      <dt>Data</dt><dd>Checked in Cortex XDR docs: Score is the sum of the organisation’s own scoring rules (hosts, assets, users, AD groups), or set manually, and the product already shows a breakdown in the case details pane. So the redesign only moves an existing breakdown to where the sort decision is made. Rule names here are sample data.</dd></dl></div>
 
     <div class="xi" id="x6"><div class="hd"><span class="n">6</span><b>Visible bulk actions</b></div><dl>
       <dt>Before</dt><dd>A 13-item context menu held everything, including frequent actions.</dd>
@@ -122,8 +123,8 @@
 
     <div class="xi" id="x7"><div class="hd"><span class="n">7</span><b>Unowned critical cases come first</b> <em>my addition, strengthened</em></div><dl>
       <dt>Before</dt><dd>The Assignee column was empty in every row; empty looked like “no data”.</dd>
-      <dt>After</dt><dd>A red banner: “7 critical cases have no owner · 1 is an active attack”, with Show them and Assign all to me. In rows, critical “! Unassigned” is red and bold with a red Assign to me.</dd>
-      <dt>Why</dt><dd>This is the most actionable number on the screen, so it gets the most visual weight. An unowned ransomware case is the real risk in a SOC queue.</dd></dl></div>
+      <dt>After</dt><dd>A red banner: “7 critical cases have no owner · 1 is an active attack”, with Show them and Assign all to me. Assign all asks first: the count, the list with checkboxes, active attacks marked, and who viewed a case recently. Undo follows.</dd>
+      <dt>Why</dt><dd>The most actionable number gets the most weight. A bulk action on critical cases must be confirmed with its count, or an analyst can grab cases a teammate is already working on.</dd></dl></div>
 
     <div class="xi" id="x8"><div class="hd"><span class="n">8</span><b>Filters read as a sentence</b> <em>my addition</em></div><dl>
       <dt>Before</dt><dd>Two filter pills and a dangling “OR” with nothing after it.</dd>
@@ -135,10 +136,17 @@
       <dt>After</dt><dd>Grouped by domain (on by default): Security “active attacks to investigate” first, then Posture “vulnerabilities to patch” (top 5, then Show more). Score sorts inside each group. A switch turns grouping off.</dd>
       <dt>Why</dt><dd>Two different jobs: an attack needs an investigator now, a CVE needs a patch cycle. Small multiples let each be compared with its own kind, instead of letting one number decide for the analyst.</dd></dl></div>
 
-    <div class="xi" id="x10"><div class="hd"><span class="n">10</span><b>Act on the row, keep the list</b></div><dl>
+    <div class="xi" id="x10"><div class="hd"><span class="n">10</span><b>Act on the row, pivot, keep the list</b></div><dl>
       <dt>Before</dt><dd>Assigning case 94 took three clicks through a ⋯ menu; opening a case left the list.</dd>
-      <dt>After</dt><dd>Visible Open and Assign to me on every row. Open slides the case in from the right; “‹ All Cases · filters kept” returns to the same list. Filters live in the URL, so Back and reload keep them too.</dd>
-      <dt>Why</dt><dd>Triage is a loop: open, decide, return, next. Losing filters on every return breaks the loop.</dd></dl></div>
+      <dt>After</dt><dd>Open and Assign to me on every row. The case panel pivots onward: hosts (FIN-DB-PROD-01), users, issues, causality chain, CVE and affected assets, plus key events with time. “‹ All Cases · filters kept” returns to the same list; filters live in the URL.</dd>
+      <dt>Why</dt><dd>Triage is a loop: open, pivot, decide, return, next. Every widget should lead somewhere, and losing filters on return breaks the loop.</dd></dl></div>
+
+    <div class="xi" id="x11"><div class="hd"><span class="n">11</span><b>States, density, views</b></div><dl>
+      <dt>Loading</dt><dd>Changing a filter or view shows skeleton rows, not an empty table.</dd>
+      <dt>Empty</dt><dd>No active attacks: a green “Nothing to investigate” row. No unowned critical cases: the red banner turns into a green “Every critical case has an owner”. Good news is shown too.</dd>
+      <dt>Error</dt><dd>Race condition: try Assign to me on case #4202. A teammate took it a minute ago, so the action fails with “taken by Noa Katz” and the row updates.</dd>
+      <dt>Density</dt><dd>Compact / Default / Comfortable under View. Sticky table header and sticky group headers.</dd>
+      <dt>Views</dt><dd>Grouping became role views: SOC shift (default), Vulnerability team, All by score. Good defaults over customization.</dd></dl></div>
 
     <h3>Design review: mentor feedback and what I changed</h3>
     <p class="small"><b>Round 1</b> (Data Tables: four major user tasks; 10 Usability Heuristics #4, #6; Choosing Chart Types):</p>
@@ -160,7 +168,25 @@
       <tr><td>High vs Critical still weakly different.</td><td><b>Accepted.</b> Only Critical stays bright; High, Medium, Low muted. (#3)</td></tr>
       <tr><td>Small gray text near the limit; identical timestamps.</td><td><b>Accepted.</b> Secondary text brightened; relative time with exact time on hover. (#4)</td></tr>
     </tbody></table>
-    <p class="small">Test the reviewer suggested: 5 analysts, task “find the most urgent case”, measure time. Prediction: Before needs a sort click or a scan; After the answer is row 1.</p>
+    <p class="small"><b>Round 3</b> (follow-up review; principle: every widget leads to a pivot, a dashboard exists for action):</p>
+    <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
+      <tr><td><b>Major.</b> “Assign all to me” is a bulk action on 7 critical cases without confirmation.</td><td><b>Accepted.</b> Confirmation with the count and a checklist, active attacks and recent viewers marked; Undo after. (#7)</td></tr>
+      <tr><td><b>Major.</b> +340 in 24 h compares with yesterday, not with the usual for this hour.</td><td><b>Accepted.</b> Deviation from the 30-day median for this hour; &gt;10% flagged “unusual” (Security +12). (#1)</td></tr>
+      <tr><td><b>Minor.</b> Case panel should pivot to host, user and event.</td><td><b>Accepted.</b> Hosts, users, issues, causality, CVE, affected assets and key events are links. (#10)</td></tr>
+      <tr><td>Grouping by default depends on role.</td><td><b>Agreed.</b> SOC shift: Security first. Posture analysts get a saved “Posture” view. A deliberate default, not a universal one.</td></tr>
+      <tr><td>Invented scores and trends could pass for real product logic.</td><td><b>Accepted.</b> “Sample data” badge next to the title and on every score breakdown.</td></tr>
+    </tbody></table>
+    <p class="small"><b>Round 4</b> (enterprise tables for power users; loading, empty and error states; good defaults over customization):</p>
+    <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
+      <tr><td><b>Critical.</b> Only the happy path: no loading, empty, error states.</td><td><b>Accepted.</b> Skeleton rows, two good-news empty states, and a race-condition error on Assign. (#11)</td></tr>
+      <tr><td>What appears after selecting rows?</td><td><b>Already there</b> since round 1: the bar above the table (Change status, Assign, Severity, Dispatch agent). <b>Added</b> Merge, enabled from 2 cases. (#6)</td></tr>
+      <tr><td>Density switch; sticky header, also for group headers.</td><td><b>Accepted.</b> Three densities; both headers stick. (#11)</td></tr>
+      <tr><td>Right-align Score and Updated, tabular figures.</td><td><b>Accepted.</b> (#5)</td></tr>
+      <tr><td>“Group by domain” looks like a setting.</td><td><b>Accepted.</b> Moved into role views under View. (#11)</td></tr>
+      <tr><td>“Showing 24 of 32,404” confuses with top-5 Posture.</td><td><b>Accepted.</b> “32,404 cases match”, and each group says “showing 5 of 32,332”.</td></tr>
+      <tr><td>Ask about data readiness: where does Score come from, is it in the API?</td><td><b>Answered in part.</b> Docs: rule-based sum, breakdown exists in the details pane. Open question for PANW: is the per-rule breakdown and an hourly baseline available via API for the list view?</td></tr>
+    </tbody></table>
+    <p class="small">Tests the reviewers suggested, 5 analysts each: “find the most urgent case” (After: row 1), and “find an active attack with no owner and assign it to yourself”, target ≤10 s (After: banner → Show them → Assign to me, 3 clicks).</p>
 
     <h3>What I deliberately kept</h3>
     <ul>
@@ -172,6 +198,6 @@
   </div>
 </aside>
 
-<script src="cases.js?v=202612141525"></script>
+<script src="cases.js?v=202612141537"></script>
 </body>
 </html>
