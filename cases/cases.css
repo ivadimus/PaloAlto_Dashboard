@@ -520,3 +520,18 @@ thead th.c-who,td.c-who{width:150px}
 thead th.c-t,td.c-t{width:104px}
 thead th.c-act,td.c-act{width:96px}
 thead th.c-name,td.c-name{width:auto}
+
+/* Assignee: left-aligned like Status; name sits inside a white-outlined pill of the same width as Assign to me. */
+.c-who{text-align:left;width:160px}
+.c-who .un{text-align:left}
+.c-who .btn.sm,.c-who .who-pill{display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;width:132px;height:28px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-who .who-pill{border:1px solid #fff;background:transparent;color:#fff}
+.c-who .btn.sm{margin:0}
+
+/* Table scrollbar: thin, light blue, rounded, so it reads as part of the UI rather than a browser default. */
+.tbl{scrollbar-width:thin;scrollbar-color:#8fb8e8 transparent}
+.tbl::-webkit-scrollbar{width:6px;height:6px}
+.tbl::-webkit-scrollbar-track{background:transparent}
+.tbl::-webkit-scrollbar-thumb{background:#8fb8e8;border-radius:3px}
+.tbl::-webkit-scrollbar-thumb:hover{background:#b6d4f2}
+.tbl::-webkit-scrollbar-corner{background:transparent}

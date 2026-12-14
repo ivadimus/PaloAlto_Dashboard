@@ -156,7 +156,7 @@ function rowHTML(r, first) {
       <td class="c-sev">${sevTag(r.sev)}</td>
       <td class="c-name"><span class="nm">${r.name}</span><small>#${r.id} · ${S.group ? '' : r.dom + ' · '}${fmt(r.n)} ${r.dom === 'Security' ? (r.n === 1 ? 'issue' : 'issues') : (r.n === 1 ? 'asset' : 'assets')}</small></td>
       <td class="c-status"><span class="st st-${r.status.split(' ')[0].toLowerCase()}">${r.status}</span></td>
-      <td class="c-who">${r.who ? `<span class="av">${r.who === 'You' ? 'ME' : r.who.split(' ').map(w => w[0]).join('')}</span>${r.who}` : `<span class="un${crit ? ' hot' : ''}">Unassigned${crit ? ' <i class="ex">!</i>' : ''}</span><button class="btn sm${crit ? ' pri' : ''}" data-act="me" data-arg="${r.id}">Assign to me</button>`}</td>
+      <td class="c-who">${r.who ? `<span class="who-pill">${r.who}</span>` : `<span class="un${crit ? ' hot' : ''}">Unassigned${crit ? ' <i class="ex">!</i>' : ''}</span><button class="btn sm${crit ? ' pri' : ''}" data-act="me" data-arg="${r.id}">Assign to me</button>`}</td>
       <td class="c-t" title="Nov 10 2026, ${r.t}">${ago(r.t)}</td>
       <td class="c-act" ${first ? 'data-pin="10"' : ''}><button class="rm" data-act="ctx" data-arg="${r.id}" aria-label="More actions for case ${r.id}" aria-haspopup="menu">⋯</button></td></tr>`;
 }
