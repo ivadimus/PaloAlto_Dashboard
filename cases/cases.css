@@ -584,3 +584,6 @@ table:not(.mt) thead th.c-sev,table:not(.mt) td.c-sev{width:96px}
 
 /* Banner sub-line on the red card: white, so pink does not sit on red. */
 .owner small,#owner small{color:#fff}
+
+/* Banner icon: the critical chevrons are drawn 1 unit low in their 16px box, so nudge up to centre them in the circle. */
+#owner .oi .si{transform:translateY(-1.2px)}
