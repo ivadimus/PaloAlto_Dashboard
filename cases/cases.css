@@ -454,3 +454,5 @@ tbody tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 /* round: black graph boxes of equal height, line inside, thicker line, plain "usual" */
 #sevChips .chip .spk,#sevChips .chip:first-child .spk{background:#000;border-radius:4px;height:44px;min-height:44px;align-self:center}
 #sevChips .chip .spk{height:44px}
+/* round: section labels white */
+.gh{color:#fff}
