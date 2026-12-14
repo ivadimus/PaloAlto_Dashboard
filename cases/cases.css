@@ -456,3 +456,13 @@ tbody tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 #sevChips .chip .spk{height:44px}
 /* round: section labels white */
 .gh{color:#fff}
+
+/* round: taller rows; unassigned block centred with the button below it */
+td{padding-top:14px;padding-bottom:14px}
+body[data-density=default] td{padding-top:14px;padding-bottom:14px}
+.c-who{text-align:center;width:160px}
+.c-who .un{display:block;margin:0 0 10px;font-size:13px;color:#aebbc8}
+.c-who .un.hot{color:#ff4d6a;font-weight:700}
+.c-who .un .ex{font-style:normal;font-weight:800;margin-left:3px}
+.c-who .btn{display:inline-block;margin:0}
+.c-who>.av{margin-right:8px}
