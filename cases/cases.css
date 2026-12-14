@@ -430,3 +430,7 @@ tbody tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 /* graphs: full card width, same size everywhere, left and right edges match the label padding */
 #sevChips .chip .spk,#sevChips .chip:first-child .spk{width:100%;height:44px;max-width:none;display:block}
 #sevChips .chip .cl{width:100%}
+/* group header on one line: name left, count right */
+.grp-row td{text-align:left;padding:10px 14px}
+.grp-row em{float:right;display:inline;margin:0;font-size:13px}
+.grp-row span{font-size:13.5px}
