@@ -7,7 +7,7 @@
 <meta name="description" content="A working prototype of a redesigned All Cases triage table for Cortex XDR / XSIAM, with a Before/After switch and a numbered explanation of every change.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="cases.css?v=202612141758">
+<link rel="stylesheet" href="cases.css?v=202612141759">
 </head>
 <body>
 
@@ -209,7 +209,7 @@
     <p class="small"><b>Round 6</b> (consistency and small states):</p>
     <table class="mt"><thead><tr><th>Feedback</th><th>Decision</th></tr></thead><tbody>
       <tr><td><b>Major.</b> Numbers differ from round 3 (Security +12 vs 59 then; 71, +19 now). The “unusual” flag is not visible on screen.</td><td><b>Open.</b> Sample numbers are one set now (71 in the counter and the domain row). The visible flag was removed for consistency; “unusual” now shows only in the tooltip. Decision needed (see card). (#1)</td></tr>
-      <tr><td><b>Major.</b> “Gray band = normal” is promised but unreadable on black sparklines.</td><td><b>Open.</b> The band was removed earlier at your request. The header no longer mentions it. Keep it removed, or bring back a lighter band with its value labelled. Decision needed. (#1)</td></tr>
+      <tr><td><b>Major.</b> “Gray band = normal” is promised but unreadable on black sparklines.</td><td><b>Decided: stays removed.</b> The band was removed at your request and is not coming back. The header and tooltip no longer mention it. (#1)</td></tr>
       <tr><td><b>Minor.</b> Four colored severity cards; keep color for Critical only.</td><td><b>Declined for now.</b> You asked for red, orange, yellow and blue on the severity legend. Color stays for all four; Critical is still the only bold one. (#3)</td></tr>
       <tr><td><b>Minor.</b> Severity caption is a long gray line; move it behind “?”, as with Score.</td><td><b>Accepted.</b> The gray band text is gone from the header, so the caption is one short line. Moving the rest behind “?” is pending your OK. (#1)</td></tr>
       <tr><td><b>Minor.</b> Red Assign to me in #4209 looks like a dangerous action.</td><td><b>Kept for testing.</b> Red marks Critical without an owner. Check it in the analyst test. (#11)</td></tr>
@@ -227,6 +227,6 @@
   </div>
 </aside>
 
-<script src="cases.js?v=202612141758"></script>
+<script src="cases.js?v=202612141759"></script>
 </body>
 </html>
