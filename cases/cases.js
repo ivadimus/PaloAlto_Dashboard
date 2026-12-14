@@ -27,13 +27,13 @@ const TREND = { // sample data: last 7 days, and [now − usual for this hour (3
   m: [[13.9, 13.8, 13.8, 13.7, 13.7, 13.6, 13.6], [-60, 13690, 13.4, 14.0]], l: [[9, 8, 8, 7, 7, 7, 7], [0, 7, 5, 10]],
   Security: [[52, 55, 58, 60, 63, 62, 71], [19, 52, 44, 62]], Posture: [[31.6, 31.7, 31.8, 31.9, 32.0, 32.0, 32.3], [300, 32030, 31.7, 32.5]], Initiative: [[1, 1, 1, 1, 1, 1, 1], [0, 1, 0, 2]]
 };
-const spark = (v, b) => { const lo = Math.min(...v, b[0]), hi = Math.max(...v, b[1]), r = hi - lo || 1, Y = x => 13 - (x - lo) / r * 12;
-  return `<svg class="spk" viewBox="0 0 48 14" preserveAspectRatio="none" aria-hidden="true"><rect x="0" width="48" y="${Y(b[1])}" height="${Y(b[0]) - Y(b[1])}" fill="rgba(255,255,255,.13)"/><polyline points="${v.map((x, i) => `${i * 8},${Y(x)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`; };
+const spark = (v, b) => { const lo = Math.min(...v, b[0]), hi = Math.max(...v, b[1]), r = hi - lo || 1, Y = x => 12 - (x - lo) / r * 10;
+  return `<svg class="spk" viewBox="0 0 48 14" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="48" height="14" fill="#000"/><rect x="0" width="48" y="${Y(b[1])}" height="${Y(b[0]) - Y(b[1])}" fill="rgba(255,255,255,.14)"/><polyline points="${v.map((x, i) => `${i * 8},${Y(x)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; };
 const delta = ([d, u, p10, p90]) => {
   const cur = u + d, k = u >= 1000 ? 1000 : 1, odd = cur / k < p10 || cur / k > p90;
   const band = k === 1000 ? `${p10}K–${p90}K` : `${p10}–${p90}`;
   const tip = `Normal band (gray): ${band} = 10th–90th percentile for Mondays 10:00–11:00 over the last 8 weeks. Usual (median): ${fmt(u)}. Unusual = outside the band. Sample data.`;
-  const txt = d === 0 ? '= usual' : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} versus usual`;
+  const txt = d === 0 ? 'usual' : `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} versus usual`;
   return `<span class="${d > 0 ? 'up' : d < 0 ? 'dn' : 'dl0'}${odd ? ' odd' : ''}" title="${tip}">${txt}</span>`; };
 const P = ['Maya Ronen', 'Dan Levi', 'Noa Katz', 'Eli Bar'];
 const ROWS = [
