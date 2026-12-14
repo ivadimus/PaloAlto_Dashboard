@@ -622,3 +622,7 @@ th.c-t button{justify-content:flex-end}
 
 /* VS usual lines: plain white, regular weight, for every domain and severity (not pink, not bold). */
 #sevChips .chip .tr2 span,#domChips .chip .tr2 span,#sevChips .chip .tr2 .odd,#domChips .chip .tr2 .odd{color:#fff;font-weight:400;background:none;padding:0;border-radius:0}
+
+/* Colour only the exceptions: a value outside the normal range is pink and semibold; values inside the range stay plain white. */
+#sevChips .chip .tr2 span.odd,#domChips .chip .tr2 span.odd{color:#ff9aab;font-weight:600}
+#sevChips .chip .tr2 span.up:not(.odd),#domChips .chip .tr2 span.up:not(.odd),#sevChips .chip .tr2 span.dn:not(.odd),#domChips .chip .tr2 span.dn:not(.odd){color:#fff;font-weight:400}
