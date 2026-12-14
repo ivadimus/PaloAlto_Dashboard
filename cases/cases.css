@@ -353,3 +353,6 @@ th.c-t{text-align:left}
 #domChips .chip .spk{display:none}
 #domChips .chip .tr2{grid-column:1;font-size:11px;justify-content:flex-start;min-height:0}
 #sevChips .chip .spk{max-width:none}
+/* Open button removed: a row click or Enter opens the case */
+.c-act{width:56px;text-align:center}
+tbody tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}

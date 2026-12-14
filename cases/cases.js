@@ -157,7 +157,7 @@ function rowHTML(r, first) {
       <td class="c-status"><span class="st st-${r.status.split(' ')[0].toLowerCase()}">${r.status}</span></td>
       <td class="c-who">${r.who ? `<span class="av">${r.who === 'You' ? 'ME' : r.who.split(' ').map(w => w[0]).join('')}</span>${r.who}` : `<span class="un${crit ? ' hot' : ''}">${crit ? '! ' : ''}Unassigned</span><button class="btn sm${crit ? ' pri' : ''}" data-act="me" data-arg="${r.id}">Assign to me</button>`}</td>
       <td class="c-t" title="Nov 10 2026, ${r.t}">${ago(r.t)}</td>
-      <td class="c-act" ${first ? 'data-pin="10"' : ''}><button class="btn sm" data-act="open" data-arg="${r.id}">Open</button><button class="rm" data-act="ctx" data-arg="${r.id}" aria-label="More actions for case ${r.id}" aria-haspopup="menu">⋯</button></td></tr>`;
+      <td class="c-act" ${first ? 'data-pin="10"' : ''}><button class="rm" data-act="ctx" data-arg="${r.id}" aria-label="More actions for case ${r.id}" aria-haspopup="menu">⋯</button></td></tr>`;
 }
 function renderTable() {
   const rows = visible(), all = rows.length && rows.every(r => S.sel.has(r.id));
