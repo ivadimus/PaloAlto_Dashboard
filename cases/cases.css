@@ -729,3 +729,5 @@ table:not(.mt) td.c-score{padding-right:10px;padding-left:0}
 /* Outlines on Status (New, In progress) and assignee names: 50% white, softer. */
 .st-new,.st-in{border:1px solid rgba(255,255,255,.5) !important}
 .c-who .who-pill{border:1px solid rgba(255,255,255,.5) !important}
+/* Row outlines: Assign to me (not critical) uses the same 50% white outline as the Maya Ronen pill and status pills */
+.c-who .btn.sm:not(.pri){border:1px solid rgba(255,255,255,.5) !important}
