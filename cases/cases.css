@@ -705,3 +705,10 @@ th.c-t button{justify-content:flex-end}
 #sevChips .chip,#sevChips .chip:first-child{min-height:232px}
 #domChips{height:232px}
 #sevChips .chip .spk{height:72px !important;min-height:72px !important}
+
+/* Severity: big number centred between the chart and the bottom edge. Domain: label and sub-line closer; tracks higher. */
+#sevChips .chip,#sevChips .chip:first-child{grid-template-rows:auto auto 1fr auto}
+#sevChips .chip b,#sevChips .chip:first-child b{align-self:center;margin:0;grid-row:3}
+#domChips .chip{row-gap:0;align-content:start}
+#domChips .chip .tr2{margin-top:-2px;line-height:1.2}
+#domChips .chip .dtrack{bottom:12px}
