@@ -725,3 +725,7 @@ td.c-score b,td.c-score .sc{font-size:18px !important;font-weight:700}
 td.c-score b{width:auto !important;display:inline-block}
 td.c-score{padding-right:20px}
 table:not(.mt) td.c-score{padding-right:10px;padding-left:0}
+
+/* Outlines on Status (New, In progress) and assignee names: 50% white, softer. */
+.st-new,.st-in{border:1px solid rgba(255,255,255,.5) !important}
+.c-who .who-pill{border:1px solid rgba(255,255,255,.5) !important}
