@@ -538,3 +538,15 @@ thead th.c-name,td.c-name{width:auto}
 
 /* Assignee header stayed in place when scrolling: .c-who's position:relative (for the cell) overrode the sticky header. */
 thead th.c-who{position:sticky;top:0;padding-top:0}
+
+/* Column rhythm: 12px gutter between Status, Assignee and Updated; Assignee content centred in its pill/button; Unassigned label left-aligned to the button. */
+thead th.c-status,thead th.c-who,thead th.c-t{padding-left:12px;padding-right:12px}
+td.c-status,td.c-who,td.c-t{padding-left:12px;padding-right:12px}
+td.c-who{padding-top:0;padding-bottom:0;text-align:left;vertical-align:middle}
+.c-who .un{display:block;text-align:left;margin:0 0 6px;padding:0;width:132px;line-height:14px}
+.c-who .un .ex{margin-left:0}
+.c-who .btn.sm,.c-who .who-pill{justify-content:center;text-align:center;width:132px}
+table:not(.mt) thead th.c-status,table:not(.mt) td.c-status{width:128px}
+table:not(.mt) thead th.c-who,table:not(.mt) td.c-who{width:160px}
+.c-who .un{position:static;transform:none;inset:auto}
+thead th.c-who{padding:0 12px}
