@@ -639,3 +639,15 @@ th.c-t button{justify-content:flex-end}
 
 /* Unassigned label on Critical rows stays neutral grey: red is reserved for the Assign to me button, one red signal per row. */
 .c-who .un.hot{color:#aebbc8;font-weight:500}
+
+/* Tighter cards: big numbers about 20% smaller and lifted; sparkline 20% shorter; domain numbers 20% smaller. Summary block gets shorter. */
+#sevChips .chip b,#sevChips .chip:first-child b{font-size:35px;align-self:end;margin-bottom:2px;line-height:1}
+#sevChips .chip .spk{height:52px;min-height:52px}
+#domChips .chip b{font-size:22px}
+#sevChips .chip{grid-template-rows:auto minmax(52px,auto) auto auto}
+#sevChips .chip b{align-self:start;margin-top:6px}
+#sevChips .chip,#sevChips .chip:first-child{min-height:0;height:auto;grid-template-rows:auto auto auto auto;align-content:start}
+#sevChips .chip .spk{margin:0 0 4px}
+#sevChips{align-items:start}
+#sevChips .chip{height:auto !important}
+#sevChips .chip .spk{height:52px !important;min-height:52px !important}
