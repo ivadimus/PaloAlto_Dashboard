@@ -164,7 +164,7 @@ function renderBar() {
        <button class="btn ghost" data-act="menu" data-arg="more" aria-label="More actions">⋯</button>
        <button class="lnk" data-act="selnone">Clear</button>`
     : `<span><b>${fmt(total())}</b> ${total() === 1 ? 'case matches' : 'cases match'}${S.group ? ', shown by domain' : ''}</span><span class="dot">·</span><span>Sorted by <b>${({ score: 'Score', sev: 'Severity', name: 'Case', status: 'Status', who: 'Assignee', t: 'Last updated' })[S.sort[0]]}, ${S.sort[0] === 't' ? (S.sort[1] < 0 ? 'newest first' : 'oldest first') : S.sort[1] < 0 ? 'highest first' : 'lowest first'}</b>${S.group ? ' within each domain' : ''}</span>
-       <span class="sp"></span>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><button class="lnk refresh" data-act="refresh"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>` : '<span class="mu">Up to date</span>'}`;
+       <span class="sp"></span><button class="lnk compact-tog" data-act="compactToggle" aria-pressed="${S.density === 'compact'}">Compact rows</button>${S.updates ? `<span class="upd"><i></i>${S.updates} updates since 10:04</span><button class="lnk refresh" data-act="refresh"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>` : '<span class="mu">Up to date</span>'}`;
 }
 
 /* ---------- table ---------- */
@@ -304,9 +304,10 @@ const snap = () => { undoSnap = ROWS.map(r => ({ ...r })); };
 const VIEWS = { soc: ['SOC shift', 'Security first, grouped by domain', { group: true, dom: [] }], vuln: ['Vulnerability team', 'Posture only, flat by score', { group: false, dom: ['Posture'] }], all: ['All, by score', 'One flat list', { group: false, dom: [] }] };
 const LOADS = ['sev', 'dom', 'rmf', 'clearAll', 'unassignedCrit', 'setView', 'refresh', 'only', 'hide'];
 const A = {
-  display: (a, el) => { openMenu(el, [...Object.entries(VIEWS).map(([k, [l, d]]) => [`${S.view === k ? '✓ ' : ''}${l}<small>${d}</small>`, 'setView', k, 'opt']), ['-'], ...['compact', 'default', 'comfortable'].map(k => [`${S.density === k ? '✓ ' : ''}${k[0].toUpperCase() + k.slice(1)} rows`, 'density', k, 'opt'])]); return 'keep'; },
+  display: (a, el) => { openMenu(el, [...Object.entries(VIEWS).map(([k, [l, d]]) => [`${S.view === k ? '✓ ' : ''}${l}<small>${d}</small>`, 'setView', k, 'opt']), ['-'], ...['default', 'comfortable'].map(k => [`${S.density === k ? '✓ ' : ''}${k[0].toUpperCase() + k.slice(1)} rows`, 'density', k, 'opt'])]); return 'keep'; },
   setView: a => { S.view = a; Object.assign(S, structuredClone(VIEWS[a][2])); },
   density: a => { S.density = a; },
+  compactToggle: () => { S.density = S.density === 'compact' ? 'default' : 'compact'; },
   toast: a => toast(a),
   sev: a => { S.sev = S.sev.includes(a) ? S.sev.filter(x => x !== a) : [...S.sev, a].sort((x, y) => 'chml'.indexOf(x) - 'chml'.indexOf(y)); S.sel.clear(); },
   dom: a => { S.dom = S.dom.includes(a) ? S.dom.filter(x => x !== a) : [...S.dom, a]; S.sel.clear(); },
