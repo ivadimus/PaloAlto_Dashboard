@@ -566,3 +566,7 @@ td.c-t{font-size:12px;vertical-align:middle}
 /* Outline weight: 1px at a softer white (60%) so the white outlines read as a hairline, not a heavy frame. Applies to Assign all to me, row Assign to me and assignee pills. */
 #owner .btn:not(.pri),.c-who .btn.sm:not(.pri),.c-who .who-pill{border:1px solid rgba(255,255,255,.6)}
 
+
+/* Status pills: New = light-blue outline and text; Resolved = bright green so it reads at a glance. */
+.st-new{color:#7fc2ff;border:1px solid #7fc2ff}
+.st-resolved{color:#3ef08a;border:1px solid #3ef08a;background:rgba(62,240,138,.08)}
