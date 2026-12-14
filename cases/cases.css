@@ -713,3 +713,9 @@ th.c-t button{justify-content:flex-end}
 #domChips .chip .tr2{margin-top:-2px;line-height:1.2}
 #domChips .chip .dtrack{bottom:12px}
 #domChips .chip .cl,#domChips .chip .tr2{position:relative;top:6px}
+
+/* Sparklines sit on the card, no black plate behind them. */
+.spk,#sevChips .chip .spk,#domChips .chip .spk{background:transparent !important;background-color:transparent !important}
+/* In progress and New status pills: white outline (text keeps its state colour). */
+.st-new,.st-progress,.st-inprogress,td.c-status .st:not(.st-resolved){border:1px solid #fff !important}
+.st-in{border:1px solid #fff !important}
