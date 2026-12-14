@@ -46,6 +46,9 @@ const devOf = (v, u) => v.map(x => (x / u - 1) * 100);
 const DEV_LO = -5, DEV_HI = 5;
 const sparkDev = (v, u0) => { const u = u0 >= 1000 ? u0 / 1000 : u0, Y = x => 12 - (Math.max(DEV_LO, Math.min(DEV_HI, x)) - DEV_LO) / (DEV_HI - DEV_LO) * 10, dv = devOf(v, u), y0 = Y(0).toFixed(2), last = dv[dv.length - 1];
   return `<svg class="spk" viewBox="0 0 48 14" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="48" y1="${Y(5).toFixed(2)}" y2="${Y(5).toFixed(2)}" stroke="rgba(255,255,255,.55)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="2 3"/><line x1="0" x2="48" y1="${Y(-5).toFixed(2)}" y2="${Y(-5).toFixed(2)}" stroke="rgba(255,255,255,.55)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="2 3"/><polyline points="${dv.map((x, i) => `${i * 8},${Y(x).toFixed(2)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; };
+/* Domain bullet track: deviation from usual on a -15%…+15% axis; ticks at ±5% (normal). Beyond the axis the dot pins to the end with a chevron. */
+const dtrack = ([d, u]) => { const dev = u ? d / u * 100 : 0, clamped = Math.max(-15, Math.min(15, dev)), pos = (clamped + 15) / 30 * 100, beyond = Math.abs(dev) > 15 ? (dev > 0 ? ' beyond-r' : ' beyond-l') : '';
+  return `<i class="dtrack${beyond}" style="--p:${pos.toFixed(1)}%" aria-hidden="true"><i class="dt-dot" style="left:${pos.toFixed(1)}%"></i></i>`; };
 const delta = ([d, u, p10, p90]) => {
   const cur = u + d, k = u >= 1000 ? 1000 : 1, odd = cur / k < p10 || cur / k > p90;
   const band = k === 1000 ? `${p10}K–${p90}K` : `${p10}–${p90}`;
@@ -126,7 +129,7 @@ function renderSummary() {
     return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><span class="cl2">${l}</span>${sparkDev(v, d[1])}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${delta(d)}</span></button>`; }).join('');
   $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity · sample data` : '';
   $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = domTrend(d);
-    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span>${sparkDev(v, dd[1])}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${delta(dd)}</span></button>`; }).join('');
+    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span>${dtrack(dd)}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${delta(dd)}</span></button>`; }).join('');
   const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'), uaSec = ua.filter(x => x.dom === 'Security').length;
   $('#owner').hidden = false;
   $('#owner').classList.toggle('good', !ua.length);

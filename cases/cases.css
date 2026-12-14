@@ -663,3 +663,18 @@ th.c-t button{justify-content:flex-end}
 #domChips .chip{flex:1 1 0;min-height:0;height:auto}
 #sevChips .chip b,#sevChips .chip:first-child b{margin-top:0;align-self:start}
 #domChips{margin-top:0;margin-bottom:0;height:178px;flex:none}
+
+/* Domain bullet track under the label: thin axis, ticks at ±5% (normal), dot = today's deviation; beyond ±15% the dot pins to the end. */
+.dchip{position:relative}
+.dtrack{position:absolute;left:14px;right:14px;bottom:6px;height:4px;border-radius:2px;background:rgba(255,255,255,.14);display:block;pointer-events:none}
+.dtrack::before,.dtrack::after{content:"";position:absolute;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.6)}
+.dtrack::before{left:33.3%}.dtrack::after{left:66.7%}
+.dt-dot{position:absolute;top:50%;left:var(--p);width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#ff9aab;box-shadow:0 0 0 2px #151f30}
+.dtrack.beyond-r .dt-dot{left:auto;right:-4px;margin:-4px 0 0 0}
+.dtrack.beyond-l .dt-dot{left:-4px;margin:-4px 0 0 0}
+.dtrack:not(.beyond-r):not(.beyond-l) .dt-dot{background:#fff}
+#domChips .chip .spk{display:none}
+#domChips .chip .dtrack{display:block !important}
+#domChips .chip .dtrack .dt-dot{display:block !important}
+.dtrack.beyond-r .dt-dot{left:auto !important;right:-4px !important}
+.dtrack.beyond-l .dt-dot{left:-4px !important}
