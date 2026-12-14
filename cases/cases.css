@@ -591,3 +591,25 @@ table:not(.mt) thead th.c-sev,table:not(.mt) td.c-sev{width:96px}
 /* Score sits left in its column, 23px from the checkbox, so checkbox → score and score → severity gaps match (about 33px each). */
 td.c-score{text-align:left;padding-left:23px;padding-right:0}
 th.c-score button:first-child{justify-content:flex-start;padding-left:23px}
+
+/* Case names: one text width for every row (the width row #4209 uses), wrap to a second line instead of truncating. */
+td.c-name .nm{display:block;-webkit-line-clamp:unset;overflow:visible;max-width:360px;white-space:normal;overflow-wrap:break-word}
+
+/* Score header needs room for "Score ↓ ?": widen the column; the Severity cell loses its left padding so the score-to-severity gap stays the same. */
+table:not(.mt) thead th.c-score,table:not(.mt) td.c-score{width:92px}
+table:not(.mt) td.c-sev{padding-left:0}
+
+/* Score: number centred in a 104px column, so the gaps on both sides are equal by construction; header label centred, ? kept at the right edge. */
+table:not(.mt) thead th.c-score,table:not(.mt) td.c-score{width:104px;padding-left:0;padding-right:0}
+td.c-score{text-align:center}
+th.c-score button:first-child{justify-content:center;padding-left:0;padding-right:0}
+th.c-score .qh{right:2px}
+table:not(.mt) td.c-sev{padding-left:0}
+td.c-score{padding-right:10px}
+th.c-score button:first-child{padding-right:10px}
+
+/* Updated hugs the ⋯ menu: narrower column, right-aligned time. Status, Assignee and Updated shift right, Case takes the difference. */
+table:not(.mt) thead th.c-t,table:not(.mt) td.c-t{width:92px}
+td.c-t{text-align:right;padding-right:16px}
+th.c-t{text-align:right}
+th.c-t button{justify-content:flex-end}
