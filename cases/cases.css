@@ -700,3 +700,8 @@ th.c-t button{justify-content:flex-end}
 #domChips{height:198px}
 #domChips .chip .dtrack{background:#4a5b78 !important}
 #domChips .chip .dtrack::before,#domChips .chip .dtrack::after{background:rgba(255,255,255,.5)}
+
+/* Taller summary: blocks 232px; Severity sparklines grow with the card. */
+#sevChips .chip,#sevChips .chip:first-child{min-height:232px}
+#domChips{height:232px}
+#sevChips .chip .spk{height:72px !important;min-height:72px !important}
