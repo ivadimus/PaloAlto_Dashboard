@@ -719,3 +719,7 @@ th.c-t button{justify-content:flex-end}
 /* In progress and New status pills: white outline (text keeps its state colour). */
 .st-new,.st-progress,.st-inprogress,td.c-status .st:not(.st-resolved){border:1px solid #fff !important}
 .st-in{border:1px solid #fff !important}
+
+/* Score numbers in rows: larger (18px), still centred in their column so the gaps either side stay even. */
+td.c-score b,td.c-score .sc{font-size:18px !important;font-weight:700}
+td.c-score b{width:auto !important;display:inline-block}
