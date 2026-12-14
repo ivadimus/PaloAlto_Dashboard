@@ -636,3 +636,6 @@ th.c-t button{justify-content:flex-end}
 
 /* Neutral "usual" lines use the same soft blue-grey as the Low chip, so they stay quiet. */
 #sevChips .chip .tr2 .dl0,#domChips .chip .tr2 .dl0{color:#93a3b4;font-weight:400}
+
+/* Unassigned label on Critical rows stays neutral grey: red is reserved for the Assign to me button, one red signal per row. */
+.c-who .un.hot{color:#aebbc8;font-weight:500}
