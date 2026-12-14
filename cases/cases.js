@@ -33,7 +33,7 @@ const delta = ([d, u, p10, p90]) => {
   const now = v => v, cur = u + d, k = u >= 1000 ? 1000 : 1, odd = cur / k < p10 || cur / k > p90;
   const band = k === 1000 ? `${p10}K–${p90}K` : `${p10}–${p90}`;
   const tip = `Normal band (gray): ${band} = 10th–90th percentile for Mondays 10:00–11:00 over the last 8 weeks. Usual (median): ${fmt(u)}. Unusual = outside the band. Sample data.`;
-  return d === 0 ? `<span class="dl0" title="${tip}">±0</span>` : `<span class="${d > 0 ? 'up' : 'dn'}${odd ? ' odd' : ''}" title="${tip}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} ${odd ? 'above normal' : ''}</span>`; };
+  return d === 0 ? `<span class="dl0" title="${tip}">±0</span>` : `<span class="${d > 0 ? 'up' : 'dn'}${odd ? ' odd' : ''}" title="${tip}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))} ${odd ? 'unusual' : ''}</span>`; };
 const P = ['Maya Ronen', 'Dan Levi', 'Noa Katz', 'Eli Bar'];
 const ROWS = [
   [4211, 94, 'c', 'Phishing email leads to LSASS dump and lateral movement to FIN-DB-PROD-01', 'Security', 17, 'In progress', P[0], '10:41'],
@@ -103,10 +103,10 @@ function visible() {
 function renderSummary() {
   const all = !S.dom.length || S.dom.length === 3;
   $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id), [v, d] = TREND[id];
-    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? spark(v, d.slice(2)) + delta(d) : ''}</span></button>`; }).join('');
+    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span>${all ? spark(v, d.slice(2)) : ''}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? delta(d) : ''}</span></button>`; }).join('');
   $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity · sample data` : '';
   $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = TREND[d];
-    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span><b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${S.sev.length ? '' : spark(v, dd.slice(2)) + delta(dd)}</span></button>`; }).join('');
+    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span>${S.sev.length ? '' : spark(v, dd.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${S.sev.length ? '' : delta(dd)}</span></button>`; }).join('');
   const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'), uaSec = ua.filter(x => x.dom === 'Security').length;
   $('#owner').hidden = S.unassignedCrit;
   $('#owner').classList.toggle('good', !ua.length);
