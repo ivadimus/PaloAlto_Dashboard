@@ -493,3 +493,19 @@ tr.crit .sev{color:var(--c)}
 #sevChips .chip.s-c .cl{font-weight:800}
 #sevChips .chip.s-c b{font-weight:800}
 .fchip b[style*="#ff4d6a"]{font-weight:800}
+
+/* round: wider confirm dialog, fixed rows: id + title on line 1, description on line 2, alert column on the right */
+.dlg{width:760px;max-width:calc(100vw - 40px);gap:10px}
+.dlg .cfsub{color:var(--mu);font-size:13px;margin-top:-6px}
+.cfl{max-height:360px;padding:6px}
+.cfr{display:grid;grid-template-columns:20px minmax(0,1fr) 150px;gap:0 12px;align-items:center;height:60px;padding:0 10px;border-radius:8px;cursor:pointer;border-bottom:1px solid var(--bd2)}
+.cfr:last-child{border-bottom:0}
+.cfr:hover{background:rgba(255,255,255,.04)}
+.cfr input{accent-color:var(--blue);margin:0}
+.cft{display:grid;min-width:0;gap:2px}
+.cfid{display:block;color:#fff;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cft small{display:block;color:#c9d3de;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfx{display:grid;justify-items:end;gap:3px;min-width:0}
+.cfx em{font-style:normal;font-size:11.5px;font-weight:700;color:#fff;background:rgba(255,77,106,.35);border-radius:6px;padding:2px 8px;white-space:nowrap}
+.cfx i{font-style:normal;font-size:11.5px;color:#ffd38a;white-space:nowrap}
+.cfb{margin-top:4px}

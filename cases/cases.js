@@ -253,11 +253,19 @@ function rowMenu(anchor, id) {
 /* ---------- confirm dialog for bulk assign ---------- */
 function confirmBox(list) {
   const n = S.confirm.size, el = $('#confirm');
-  el.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="cfT"><h2 id="cfT">Assign ${n} critical ${n === 1 ? 'case' : 'cases'} to you?</h2>
-    <p>You become the owner and teammates see your name. Uncheck any case someone is already working on.</p>
-    <div class="cfl">${list.map(r => `<label><input type="checkbox" data-act="cfToggle" data-arg="${r.id}" ${S.confirm.has(r.id) ? 'checked' : ''}><span><b>#${r.id}</b> ${r.name}</span>${r.dom === 'Security' ? '<em>active attack</em>' : ''}${r.id === 4209 ? '<small>Viewed by Noa Katz 3 min ago</small>' : ''}</label>`).join('')}</div>
+  const split = name => { const m = name.match(/^(.*?)(:\s|\s·\s)(.*)$/); return m ? [m[1], m[3]] : [name, '']; };
+  el.innerHTML = `<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="cfT">
+    <h2 id="cfT">Assign ${n} critical ${n === 1 ? 'case' : 'cases'} to you?</h2>
+    <p class="cfsub">(You can undo right after.)</p>
+    <p>You become the owner, and teammates see your name.</p>
+    <p>Uncheck any case someone is already working on.</p>
+    <div class="cfl">${list.map(r => { const [a, b] = split(r.name); return `<label class="cfr">
+      <input type="checkbox" data-act="cfToggle" data-arg="${r.id}" ${S.confirm.has(r.id) ? 'checked' : ''} aria-label="Assign #${r.id}">
+      <span class="cft"><b class="cfid">#${r.id} ${a}</b><small>${b}</small></span>
+      <span class="cfx">${r.dom === 'Security' ? '<em>active attack</em>' : ''}${r.id === 4209 ? '<i>Viewed by Noa Katz 3 min ago</i>' : ''}</span>
+    </label>`; }).join('')}</div>
     <div class="cfb"><button class="btn" data-act="cfCancel">Cancel</button><button class="btn pri" data-act="cfOk" ${n ? '' : 'disabled'}>Assign ${n} to me</button></div>
-    <small class="mu">You can undo right after.</small></div>`;
+  </div>`;
   el.hidden = false; el.querySelector('.cfb .pri').focus();
 }
 
