@@ -196,7 +196,7 @@ function renderTable() {
     if (!g.length) { if (d === 'Security' && (!S.dom.length || S.dom.includes('Security'))) html += `<tr class="grp-row g-${d}"><td colspan="8"><b>${d}</b><span>${DOMLINE[d]}</span></td></tr><tr class="ok-row"><td colspan="8"><span class="okc">✓</span><b>No active attacks match these filters.</b> <span class="mu">Data is current: XDR agents reported 1 min ago, NGFW 2 min ago, Okta 4 min ago.</span> <button class="lnk" data-act="toast" data-arg="Data sources health (prototype). If a source is late, this row turns amber: “No cases, but NGFW has not reported for 47 min”.">Sources</button></td></tr>`; return; }
     const limit = d === 'Posture' && !S.morePosture && g.length > 5, shown = limit ? g.slice(0, 5) : g;
     const tot = (S.sev.length ? S.sev : ['c', 'h', 'm', 'l', 'n']).reduce((a, s) => a + COUNT[d][s], 0);
-    html += `<tr class="grp-row g-${d}"><td colspan="8" ${d === 'Security' ? 'data-pin="9"' : ''}><b>${d}</b><span>${DOMLINE[d]}</span><em>${shown.length < tot ? `showing ${shown.length} of ${fmt(tot)}` : `${fmt(tot)} ${tot === 1 ? 'case' : 'cases'}`}</em></td></tr>`
+    html += `<tr class="grp-row g-${d}"><td colspan="8" ${d === 'Security' ? 'data-pin="9"' : ''}><b>${d}</b><span>${DOMLINE[d]}</span><em>${shown.length < tot ? `${shown.length} of ${fmt(tot)} cases` : `${fmt(tot)} ${tot === 1 ? 'case' : 'cases'}`}</em></td></tr>`
       + shown.map(r => { const h = rowHTML(r, first); first = false; return h; }).join('')
       + (limit ? `<tr class="more-row"><td colspan="8"><button class="lnk" data-act="morePosture">Show ${g.length - 5} more Posture cases in this sample</button> <span class="mu">· or open the Posture view to work through all ${short(tot)}</span></td></tr>` : '');
   });
