@@ -694,3 +694,9 @@ th.c-t button{justify-content:flex-end}
 #domChips .chip .dtrack .dt-dot{border-radius:50% !important;width:12px !important;height:12px !important}
 #domChips .chip .dtrack.beyond-r .dt-dot,#domChips .chip .dtrack.beyond-l .dt-dot{background:#ff9aab !important}
 #domChips .chip .dtrack:not(.beyond-r):not(.beyond-l) .dt-dot{background:#fff !important}
+
+/* More height for both blocks; domain track a little lighter so it reads. */
+#sevChips .chip,#sevChips .chip:first-child{min-height:198px}
+#domChips{height:198px}
+#domChips .chip .dtrack{background:#4a5b78 !important}
+#domChips .chip .dtrack::before,#domChips .chip .dtrack::after{background:rgba(255,255,255,.5)}
