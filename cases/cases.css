@@ -556,3 +556,6 @@ thead th.c-who{padding:0 12px}
 .c-who .un.hot{color:#ff4d6a;font-weight:600}
 td.c-who,td.c-status{vertical-align:middle}
 td.c-t{font-size:12px;vertical-align:middle}
+
+/* Owner banner: Assign all to me gets a white outline, matching the Assignee pills. */
+#owner .btn:not(.pri){border:1px solid #fff}
