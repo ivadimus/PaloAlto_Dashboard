@@ -535,3 +535,6 @@ thead th.c-name,td.c-name{width:auto}
 .tbl::-webkit-scrollbar-thumb{background:#8fb8e8;border-radius:3px}
 .tbl::-webkit-scrollbar-thumb:hover{background:#b6d4f2}
 .tbl::-webkit-scrollbar-corner{background:transparent}
+
+/* Assignee header stayed in place when scrolling: .c-who's position:relative (for the cell) overrode the sticky header. */
+thead th.c-who{position:sticky;top:0;padding-top:0}
