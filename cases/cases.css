@@ -613,3 +613,6 @@ table:not(.mt) thead th.c-t,table:not(.mt) td.c-t{width:92px}
 td.c-t{text-align:right;padding-right:16px}
 th.c-t{text-align:right}
 th.c-t button{justify-content:flex-end}
+
+/* No pill on any VS usual line, including the domain chips (which have their own rule). */
+#domChips .chip .tr2 .odd,#sevChips .chip .tr2 .odd{background:none;border-radius:0;padding:0}
