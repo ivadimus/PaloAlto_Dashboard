@@ -581,3 +581,6 @@ td.c-t{font-size:12px;vertical-align:middle}
 table:not(.mt) thead th.c-act,table:not(.mt) td.c-act{width:56px}
 table:not(.mt) thead th.c-score,table:not(.mt) td.c-score{width:76px}
 table:not(.mt) thead th.c-sev,table:not(.mt) td.c-sev{width:96px}
+
+/* Banner sub-line on the red card: white, so pink does not sit on red. */
+.owner small,#owner small{color:#fff}
