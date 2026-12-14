@@ -27,6 +27,18 @@ const TREND = { // sample data: last 7 days, and [now − usual for this hour (3
   m: [[13.9, 13.8, 13.8, 13.7, 13.7, 13.6, 13.6], [-60, 13690, 13.4, 14.0]], l: [[9, 8, 8, 7, 7, 7, 7], [0, 7, 5, 10]],
   Security: [[52, 55, 58, 60, 63, 62, 71], [19, 52, 44, 62]], Posture: [[31.6, 31.7, 31.8, 31.9, 32.0, 32.0, 32.3], [300, 32030, 31.7, 32.5]], Initiative: [[1, 1, 1, 1, 1, 1, 1], [0, 1, 0, 2]]
 };
+/* Per-domain trend (sample data): each severity's all-domain trend, split by each domain's share of that severity's count, so the parts add up to the whole. */
+const TD = {};
+DOMS.forEach(d => { TD[d] = {}; });
+['c', 'h', 'm', 'l'].forEach(s => {
+  const tot = DOMS.reduce((a, d) => a + COUNT[d][s], 0);
+  DOMS.forEach(d => { const k = tot ? COUNT[d][s] / tot : 0, [v, [dl, u, p10, p90]] = TREND[s];
+    TD[d][s] = [v.map(x => x * k), [Math.round(dl * k), Math.round(u * k), Math.round(p10 * k), Math.round(p90 * k)]]; });
+});
+const sumT = list => list.reduce((acc, [v, dd]) => [acc[0].map((x, i) => x + v[i]), acc[1].map((x, i) => x + dd[i])], [Array(7).fill(0), [0, 0, 0, 0]]);
+const sevIds = () => S.sev.length ? S.sev : ['c', 'h', 'm', 'l'];
+const sevTrend = id => S.dom.length && S.dom.length < DOMS.length ? sumT(S.dom.map(d => TD[d][id])) : TREND[id];
+const domTrend = d => S.sev.length && S.sev.length < 4 ? sumT(sevIds().map(s => TD[d][s])) : TREND[d];
 const spark = (v, b) => { const lo = Math.min(...v, b[0]), hi = Math.max(...v, b[1]), r = hi - lo || 1, Y = x => 12 - (x - lo) / r * 10;
   return `<svg class="spk" viewBox="0 0 48 14" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" width="48" height="14" fill="#000"/><polyline points="${v.map((x, i) => `${i * 8},${Y(x)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`; };
 const delta = ([d, u, p10, p90]) => {
@@ -103,12 +115,11 @@ function visible() {
 /* ---------- summary row (replaces two donuts) ---------- */
 function renderSummary() {
   const all = !S.dom.length || S.dom.length === 3;
-  $('#sevChips').classList.toggle('filtered', !all);
-  $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id), [v, d] = TREND[id];
-    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><span class="cl2">${l}</span>${spark(v, d.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${all ? delta(d) : ''}</span></button>`; }).join('');
+  $('#sevChips').innerHTML = SEV.map(([id, l, c]) => { const n = sevCount(id), on = S.sev.includes(id), [v, d] = sevTrend(id);
+    return `<button class="chip${on ? ' on' : ''} s-${id}" style="--c:${c}" aria-pressed="${on}" data-act="sev" data-arg="${id}" ${n ? '' : 'disabled'}><span class="cl">${sevIcon(id)}${l}</span><span class="cl2">${l}</span>${spark(v, d.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${delta(d)}</span></button>`; }).join('');
   $('#noSev').textContent = sevCount('n') ? `· ${fmt(sevCount('n'))} without severity · sample data` : '';
-  $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = TREND[d];
-    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span>${S.sev.length ? '' : spark(v, dd.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${S.sev.length ? '' : delta(dd)}</span></button>`; }).join('');
+  $('#domChips').innerHTML = DOMS.map(d => { const n = domCount(d), on = S.dom.includes(d), [v, dd] = domTrend(d);
+    return `<button class="chip dchip${on ? ' on' : ''}" aria-pressed="${on}" data-act="dom" data-arg="${d}"><span class="cl">${d}</span>${spark(v, dd.slice(2))}<b>${n >= 1000 ? short(n) : fmt(n)}</b><span class="tr2">${delta(dd)}</span></button>`; }).join('');
   const ua = ROWS.filter(x => !x.who && x.sev === 'c' && x.status !== 'Resolved'), uaSec = ua.filter(x => x.dom === 'Security').length;
   $('#owner').hidden = false;
   $('#owner').classList.toggle('good', !ua.length);
