@@ -723,3 +723,4 @@ th.c-t button{justify-content:flex-end}
 /* Score numbers in rows: larger (18px), still centred in their column so the gaps either side stay even. */
 td.c-score b,td.c-score .sc{font-size:18px !important;font-weight:700}
 td.c-score b{width:auto !important;display:inline-block}
+td.c-score{padding-right:20px}
