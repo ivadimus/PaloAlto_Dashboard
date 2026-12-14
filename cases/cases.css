@@ -633,3 +633,6 @@ th.c-t button{justify-content:flex-end}
 .tr2 .flag,.tr2 .vsu{display:inline;font-size:inherit;line-height:inherit;margin:0}
 #sevChips .chip .tr2 span.flag,#domChips .chip .tr2 span.flag{color:#ff9aab;font-weight:700}
 #sevChips .chip .tr2 span.vsu,#domChips .chip .tr2 span.vsu{color:#fff;font-weight:400}
+
+/* Neutral "usual" lines use the same soft blue-grey as the Low chip, so they stay quiet. */
+#sevChips .chip .tr2 .dl0,#domChips .chip .tr2 .dl0{color:#93a3b4;font-weight:400}
