@@ -550,3 +550,9 @@ table:not(.mt) thead th.c-status,table:not(.mt) td.c-status{width:128px}
 table:not(.mt) thead th.c-who,table:not(.mt) td.c-who{width:160px}
 .c-who .un{position:static;transform:none;inset:auto}
 thead th.c-who{padding:0 12px}
+
+/* Unassigned: no "!", same size and weight for High and Critical (colour still marks Critical), floated above the button so the button centres in the row. */
+.c-who .un,.c-who .un.hot{position:absolute;left:12px;bottom:calc(50% + 17px);margin:0;padding:0;width:auto;font-size:12px;line-height:14px;font-weight:500;font-style:normal;color:#aebbc8;white-space:nowrap}
+.c-who .un.hot{color:#ff4d6a;font-weight:600}
+td.c-who,td.c-status{vertical-align:middle}
+td.c-t{font-size:12px;vertical-align:middle}
