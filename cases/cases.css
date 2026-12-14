@@ -559,3 +559,6 @@ td.c-t{font-size:12px;vertical-align:middle}
 
 /* Owner banner: Assign all to me gets a white outline, matching the Assignee pills. */
 #owner .btn:not(.pri){border:1px solid #fff}
+
+/* Assign to me in rows (High, Medium, Low): white outline, matching Assign all to me. Critical keeps its red fill. */
+.c-who .btn.sm:not(.pri){border:1px solid #fff}
